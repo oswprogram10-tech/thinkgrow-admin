@@ -1,0 +1,184 @@
+export interface AdminProfile {
+  uid: string;
+  email: string;
+  permissions: string[];
+}
+
+export interface SessionResponse {
+  admin: AdminProfile;
+  csrf_token: string;
+}
+
+export interface ErrorResponse {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+  retryable?: boolean;
+}
+
+export interface HealthResponse {
+  status: string;
+  app_env: string;
+  firebase_project_id: string;
+  cookie_secure: boolean;
+}
+
+export interface School {
+  schema_version: number;
+  school_id: string;
+  name: string;
+  name_key: string;
+  region: string;
+  institution_code?: string | null;
+  status: 'active' | 'enrollment_closed' | 'archived';
+  created_at: string;
+  updated_at: string;
+  revision: number;
+}
+
+export interface SchoolCreateResponse {
+  school: School;
+}
+
+export interface SchoolListResponse {
+  schools: School[];
+  total_count: number;
+  page_size: number;
+  next_cursor?: string | null;
+  has_more?: boolean;
+}
+
+export interface Invite {
+  schema_version: number;
+  invite_id: string;
+  school_id: string;
+  status: 'active' | 'revoked';
+  expires_at: string;
+  max_uses: number;
+  successful_uses: number;
+  reserved_uses: number;
+  created_by_admin_uid: string;
+  generation: number;
+  revision: number;
+  memo?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InviteIssueResponse {
+  invite: Invite;
+  code: string;
+}
+
+export interface InviteListResponse {
+  invites: Invite[];
+  total_count?: number;
+  next_cursor?: string | null;
+  has_more?: boolean;
+}
+
+export interface JoinRequest {
+  schema_version: number;
+  request_id: string;
+  school_id: string;
+  school_name?: string | null;
+  invite_id: string;
+  invite_generation: number;
+  name: string;
+  email: string;
+  status: 'pending' | 'approved' | 'completing' | 'completed' | 'rejected' | 'withdrawn' | 'expired' | 'revoked';
+  request_expires_at: string;
+  approval_expires_at?: string | null;
+  approval_revision?: number | null;
+  decided_by_admin_uid?: string | null;
+  decided_at?: string | null;
+  public_reason?: string | null;
+  internal_note?: string | null;
+  capacity_reserved: boolean;
+  completed_teacher_id?: string | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface JoinRequestListResponse {
+  requests: JoinRequest[];
+  pending_count: number;
+  total_count: number;
+  page_size: number;
+  next_cursor?: string | null;
+  has_more?: boolean;
+}
+
+export interface AuditEvent {
+  schema_version: number;
+  event_id: string;
+  admin_uid: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  before_summary?: Record<string, unknown> | null;
+  after_summary?: Record<string, unknown> | null;
+  result: string;
+  request_id?: string | null;
+  timestamp: string;
+}
+
+export interface AuditListResponse {
+  events: AuditEvent[];
+  total_count: number;
+  page_size: number;
+  next_cursor?: string | null;
+  has_more?: boolean;
+}
+
+export interface SchoolMember {
+  teacher_id: string;
+  school_id: string;
+  state: 'active' | 'suspended' | 'legacy_unassigned';
+  display_name?: string | null;
+  masked_email?: string | null;
+  joined_at: string;
+  revision: number;
+}
+
+export interface SchoolMemberListResponse {
+  members: SchoolMember[];
+  total_count: number;
+  page_size: number;
+  next_cursor?: string | null;
+  has_more?: boolean;
+}
+
+export interface MembershipLinkPreviewRequest {
+  teacher_id: string;
+  school_id: string;
+}
+
+export interface MembershipLinkPreviewResponse {
+  teacher_id: string;
+  teacher_name: string;
+  masked_email: string;
+  school_id: string;
+  school_name: string;
+  current_state: string;
+  current_school_id?: string | null;
+  target_state: string;
+  preview_token: string;
+  preview_hash: string;
+  expected_revision: number;
+  expires_at: string;
+}
+
+export interface MembershipLinkCommitRequest {
+  request_id: string;
+  teacher_id: string;
+  school_id: string;
+  preview_token: string;
+  expected_revision: number;
+}
+
+export interface MembershipLinkCommitResponse {
+  success: boolean;
+  membership: SchoolMember;
+}

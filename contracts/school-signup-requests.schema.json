@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/school-signup-requests.schema.json",
+  "title": "SchoolSignupRequestDocument",
+  "description": "Firestore collection schoolSignupRequests/{signup_request_id} schema (schema_version: 1) for idempotent short-lived account creation jobs",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "signup_request_id",
+    "join_request_id",
+    "approval_revision",
+    "email_hash",
+    "request_fingerprint",
+    "invite_id",
+    "school_id",
+    "status",
+    "processing_until",
+    "auth_candidate_uid",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "signup_request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Unique idempotent execution ID for registration attempt"
+    },
+    "join_request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Approved teacher join request ID"
+    },
+    "approval_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Revision number of join request when approved"
+    },
+    "email_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hash of normalized applicant email"
+    },
+    "request_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Fingerprint hash of registration payload"
+    },
+    "invite_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$"
+    },
+    "school_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["processing", "auth_created", "completed", "cleanup_pending", "failed"],
+      "description": "Short-lived account creation lifecycle status"
+    },
+    "processing_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Lease lock timestamp (default: 10 minutes from start)"
+    },
+    "auth_candidate_uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Pre-generated Firebase Auth UID reserved before creating Auth account"
+    },
+    "cleanup_status": {
+      "type": ["string", "null"],
+      "maxLength": 200,
+      "description": "Status or error details if cleanup is pending or execution failed"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

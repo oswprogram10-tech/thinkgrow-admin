@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "schoolclassscorecheck"
+  },
+  "targets": {
+    "schoolclassscorecheck": {
+      "hosting": {
+        "admin": [
+          "REPLACE_WITH_VERIFIED_ADMIN_HOSTING_SITE_ID"
+        ]
+      }
+    }
+  }
+}

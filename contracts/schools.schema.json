@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/schools.schema.json",
+  "title": "SchoolDocument",
+  "description": "Firestore collection schools/{school_id} schema (schema_version: 1)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "school_id",
+    "name",
+    "name_key",
+    "region",
+    "status",
+    "created_at",
+    "updated_at",
+    "revision"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "school_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Unique randomly generated school ID"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100,
+      "description": "Official school name"
+    },
+    "name_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Normalized school name for prefix querying (e.g. lowercase, stripped spaces)"
+    },
+    "region": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 50,
+      "description": "School region/district"
+    },
+    "institution_code": {
+      "type": ["string", "null"],
+      "maxLength": 50,
+      "description": "Optional ministry or national educational institution identifier"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "enrollment_closed", "archived"],
+      "description": "School operational status"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of creation"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of last update"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optimistic concurrency revision number"
+    }
+  },
+  "additionalProperties": false
+}

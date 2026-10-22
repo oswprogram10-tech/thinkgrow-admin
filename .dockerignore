@@ -1,0 +1,17 @@
+.git
+.venv
+.pytest_cache
+__pycache__
+*.py[cod]
+.env
+.env.*
+!.env.example
+firebase-debug.log*
+firestore-debug.log*
+tests
+docs
+scripts
+web
+node_modules
+dist
+.stage05-firebase-config-*

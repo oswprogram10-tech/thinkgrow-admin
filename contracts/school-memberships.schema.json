@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/school-memberships.schema.json",
+  "title": "SchoolMembershipDocument",
+  "description": "Firestore collection schoolMemberships/{teacher_id} schema (schema_version: 1) representing teacher school affiliation",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "teacher_id",
+    "uid",
+    "school_id",
+    "state",
+    "joined_at",
+    "revision",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "teacher_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Unique teacher identifier"
+    },
+    "uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Firebase Auth UID of teacher"
+    },
+    "school_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Affiliated school ID"
+    },
+    "state": {
+      "type": "string",
+      "enum": ["active", "suspended", "legacy_unassigned"],
+      "description": "Membership status"
+    },
+    "joined_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when membership was established"
+    },
+    "invite_id": {
+      "type": ["string", "null"],
+      "maxLength": 64,
+      "description": "Invite ID used during enrollment if joined via code"
+    },
+    "display_name": {
+      "type": ["string", "null"],
+      "maxLength": 100,
+      "description": "Cached display name for administrative directory display"
+    },
+    "masked_email": {
+      "type": ["string", "null"],
+      "maxLength": 120,
+      "description": "Masked email (e.g. te***@domain.kr) for directory display"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

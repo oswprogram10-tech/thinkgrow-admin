@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/admin-audit-logs.schema.json",
+  "title": "AdminAuditLogDocument",
+  "description": "Firestore collection adminAuditLogs/{event_id} schema (schema_version: 1) for administrative audit trail",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "admin_uid",
+    "action",
+    "target_type",
+    "target_id",
+    "result",
+    "timestamp"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Unique randomly generated audit event ID"
+    },
+    "admin_uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Firebase Auth UID of administrator performing action"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "schools.create",
+        "schools.update",
+        "invites.issue",
+        "invites.rotate",
+        "invites.revoke",
+        "join_requests.approve",
+        "join_requests.reject",
+        "join_requests.revoke_approval"
+      ]
+    },
+    "target_type": {
+      "type": "string",
+      "enum": ["school", "invite", "join_request"]
+    },
+    "target_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "before_summary": {
+      "type": ["object", "null"],
+      "description": "Sanitized snapshot before change. STRICTLY NO raw tokens, keys, passwords, or internal notes."
+    },
+    "after_summary": {
+      "type": ["object", "null"],
+      "description": "Sanitized snapshot after change. STRICTLY NO raw tokens, keys, passwords, or internal notes."
+    },
+    "result": {
+      "type": "string",
+      "enum": ["success", "failure"]
+    },
+    "request_id": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

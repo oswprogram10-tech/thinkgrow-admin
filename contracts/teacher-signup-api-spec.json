@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/teacher-signup-api-spec.json",
+  "title": "TeacherSignupApiContract",
+  "description": "API contract specification for Teacher Join Request and Enrollment endpoints (Section 9.2 of Implementation Plan v1.1)",
+  "type": "object",
+  "properties": {
+    "endpoints": {
+      "type": "object",
+      "properties": {
+        "POST /api/essay/signup-school-preview": {
+          "description": "Validates an SGI1 invite code and returns school name/region for display without consuming capacity. Rate-limited in Firestore across service instances.",
+          "request": {
+            "type": "object",
+            "required": ["invite_code"],
+            "properties": {
+              "invite_code": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["school_name", "region", "can_signup"],
+              "properties": {
+                "school_name": { "type": "string" },
+                "region": { "type": "string" },
+                "can_signup": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "POST /api/essay/join-requests": {
+          "description": "Submits application with school invite code, teacher name, and email. Rejects password and unknown fields. DOES NOT create Firebase Auth account or reserve a seat.",
+          "request": {
+            "type": "object",
+            "required": ["invite_code", "name", "email"],
+            "properties": {
+              "invite_code": { "type": "string" },
+              "name": { "type": "string" },
+              "email": { "type": "string", "format": "email" }
+            },
+            "additionalProperties": false
+          },
+          "response": {
+            "status": 202,
+            "body": {
+              "type": "object",
+              "required": ["request_id", "applicant_key", "status", "expires_at"],
+              "properties": {
+                "request_id": { "type": "string" },
+                "applicant_key": { "type": "string", "description": "Private secret key returned ONLY once to applicant" },
+                "status": { "type": "string", "const": "pending" },
+                "expires_at": { "type": "string", "format": "date-time" }
+              }
+            }
+          }
+        },
+        "POST /api/essay/join-requests/status": {
+          "description": "Allows applicant to check request status using request_id and applicant_key. NEVER returns e-mail, internal notes, applicant key, or passwords.",
+          "request": {
+            "type": "object",
+            "required": ["request_id", "applicant_key"],
+            "properties": {
+              "request_id": { "type": "string" },
+              "applicant_key": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["request_id", "status", "school_name"],
+              "properties": {
+                "request_id": { "type": "string" },
+                "status": { "type": "string", "enum": ["pending", "approved", "completing", "completed", "rejected", "withdrawn", "expired", "revoked"] },
+                "school_name": { "type": "string" },
+                "public_reason": { "type": ["string", "null"] },
+                "approval_expires_at": { "type": ["string", "null"], "format": "date-time" },
+                "approval_revision": { "type": ["integer", "null"] }
+              }
+            }
+          }
+        },
+        "POST /api/essay/join-requests/withdraw": {
+          "description": "Allows applicant to withdraw a pending or approved request and releases any reserved seat exactly once.",
+          "request": {
+            "type": "object",
+            "required": ["request_id", "applicant_key"],
+            "properties": {
+              "request_id": { "type": "string" },
+              "applicant_key": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["success", "status"],
+              "properties": {
+                "success": { "type": "boolean", "const": true },
+                "status": { "type": "string", "const": "withdrawn" }
+              }
+            }
+          }
+        },
+        "POST /api/essay/register": {
+          "description": "Completes registration ONLY for approved requests with matching key, approval revision, approved e-mail, and user-provided password. The optional e-mail is only checked against the approved request; it cannot change the account e-mail. Preserves the 12+ character password policy and 201 response with recovery_code.",
+          "request": {
+            "type": "object",
+            "required": ["request_id", "applicant_key", "approval_revision", "password"],
+            "properties": {
+              "request_id": { "type": "string" },
+              "applicant_key": { "type": "string" },
+              "approval_revision": { "type": "integer" },
+              "email": { "type": "string", "format": "email", "description": "Optional confirmation; must match the approved request." },
+              "password": { "type": "string", "minLength": 12, "description": "Teacher password (minimum 12 characters matching legacy security policy)" }
+            },
+            "additionalProperties": false
+          },
+          "response": {
+            "status": 201,
+            "body": {
+              "type": "object",
+              "required": ["success", "id", "name", "recovery_code", "school_id", "school_name"],
+              "properties": {
+                "success": { "type": "boolean", "const": true },
+                "id": { "type": "string", "description": "Teacher ID (legacy 'id' field)" },
+                "name": { "type": "string", "description": "Teacher display name" },
+                "recovery_code": { "type": "string", "description": "One-time account recovery code. NEVER stored in plaintext in logs or listings." },
+                "school_id": { "type": "string" },
+                "school_name": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

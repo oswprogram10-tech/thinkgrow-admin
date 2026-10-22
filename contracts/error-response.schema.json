@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/error-response.schema.json",
+  "title": "StandardErrorResponse",
+  "description": "Standard error response format for ThinkGrow Admin and Join APIs. Must NEVER contain sensitive tokens, passwords, raw invite codes, or verification keys.",
+  "type": "object",
+  "required": ["code", "message"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "UNAUTHENTICATED",
+        "SESSION_EXPIRED",
+        "SESSION_REVOKED",
+        "ADMIN_NOT_ACTIVE",
+        "ADMIN_FORBIDDEN",
+        "ORIGIN_MISMATCH",
+        "CSRF_INVALID",
+        "INVALID_REQUEST",
+        "NOT_FOUND",
+        "VERSION_CONFLICT",
+        "CAPACITY_EXCEEDED",
+        "INVITE_EXPIRED_OR_REVOKED",
+        "APPLICATION_ALREADY_EXISTS",
+        "SIGNUP_APPROVAL_REQUIRED",
+        "RATE_LIMITED",
+        "INTERNAL_ERROR"
+      ],
+      "description": "Machine-readable error code"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable explanation in Korean suitable for display"
+    },
+    "details": {
+      "type": "object",
+      "description": "Optional safe context details. Strict rule: MUST NOT leak passwords, secret keys, or internal notes."
+    },
+    "retryable": {
+      "type": "boolean",
+      "description": "Whether the client should consider retrying after delay"
+    }
+  },
+  "additionalProperties": false
+}

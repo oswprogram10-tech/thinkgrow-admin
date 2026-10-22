@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/teacher-join-requests.schema.json",
+  "title": "TeacherJoinRequestDocument",
+  "description": "Firestore collection teacherJoinRequests/{request_id} schema (schema_version: 1)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "request_id",
+    "school_id",
+    "invite_id",
+    "invite_generation",
+    "name",
+    "email",
+    "email_hash",
+    "applicant_key_hash",
+    "status",
+    "request_expires_at",
+    "capacity_reserved",
+    "revision",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Unique randomly generated join request ID"
+    },
+    "school_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Target school ID applied for"
+    },
+    "invite_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Invite ID used to initiate this request"
+    },
+    "invite_generation": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Generation of the invite code at request time"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50,
+      "description": "Applicant teacher legal / full name"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Applicant teacher email address"
+    },
+    "email_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hash of normalized lowercased email for deduplication indexing"
+    },
+    "applicant_key_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hash of applicant private verification key. Raw key is never stored on server."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "completing",
+        "completed",
+        "rejected",
+        "withdrawn",
+        "expired",
+        "revoked"
+      ],
+      "description": "Current lifecycle status of join request"
+    },
+    "request_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when pending application expires if not reviewed"
+    },
+    "approval_expires_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Timestamp when approved status expires if registration is not completed"
+    },
+    "approval_revision": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Revision number locked at the moment of approval"
+    },
+    "decided_by_admin_uid": {
+      "type": ["string", "null"],
+      "maxLength": 128,
+      "description": "Firebase Auth UID of administrator who decided (approved/rejected/revoked) this request"
+    },
+    "decided_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Timestamp of decision"
+    },
+    "public_reason": {
+      "type": ["string", "null"],
+      "maxLength": 500,
+      "description": "Public decision reason visible to the applicant"
+    },
+    "internal_note": {
+      "type": ["string", "null"],
+      "maxLength": 2000,
+      "description": "Internal administrator note. STRICTLY CONFIDENTIAL, NEVER returned to applicant"
+    },
+    "capacity_reserved": {
+      "type": "boolean",
+      "description": "True if this request currently holds a reserved seat in schoolInvites.reserved_uses"
+    },
+    "completed_teacher_id": {
+      "type": ["string", "null"],
+      "maxLength": 128,
+      "description": "Teacher identity ID linked upon successful completion"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optimistic concurrency revision number"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,330 @@
+import {
+  AuditListResponse,
+  ErrorResponse,
+  HealthResponse,
+  Invite,
+  InviteIssueResponse,
+  InviteListResponse,
+  JoinRequest,
+  JoinRequestListResponse,
+  MembershipLinkCommitRequest,
+  MembershipLinkCommitResponse,
+  MembershipLinkPreviewRequest,
+  MembershipLinkPreviewResponse,
+  School,
+  SchoolCreateResponse,
+  SchoolMemberListResponse,
+  SchoolListResponse,
+  SessionResponse,
+} from './types';
+
+let currentCsrfToken: string = '';
+
+export function setCsrfToken(token: string) {
+  currentCsrfToken = token;
+}
+
+export function getCsrfToken(): string {
+  return currentCsrfToken;
+}
+
+export class ApiError extends Error {
+  code: string;
+  details?: Record<string, unknown>;
+  status: number;
+
+  constructor(status: number, errorData: ErrorResponse) {
+    super(errorData.message || '요청 처리 중 오류가 발생했습니다.');
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = errorData.code || 'UNKNOWN_ERROR';
+    this.details = errorData.details;
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers || {});
+  headers.set('Accept', 'application/json');
+
+  if (options.body && typeof options.body === 'string') {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const method = (options.method || 'GET').toUpperCase();
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && currentCsrfToken) {
+    headers.set('X-CSRF-Token', currentCsrfToken);
+  }
+
+  const response = await fetch(path, {
+    ...options,
+    headers,
+    credentials: 'include', // Ensures __session cookie is sent
+  });
+
+  if (!response.ok) {
+    let errData: ErrorResponse;
+    try {
+      errData = await response.json();
+    } catch {
+      errData = {
+        code: `HTTP_${response.status}`,
+        message: `서버 응답 오류 (HTTP ${response.status})`,
+      };
+    }
+    throw new ApiError(response.status, errData);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function fetchHealth(): Promise<HealthResponse> {
+  return request<HealthResponse>('/api/health');
+}
+
+export async function createAdminSession(idToken: string): Promise<SessionResponse> {
+  const data = await request<SessionResponse>('/api/admin/session', {
+    method: 'POST',
+    body: JSON.stringify({ id_token: idToken }),
+  });
+  setCsrfToken(data.csrf_token);
+  return data;
+}
+
+export async function fetchCurrentSession(): Promise<SessionResponse> {
+  const data = await request<SessionResponse>('/api/admin/session', {
+    method: 'GET',
+  });
+  setCsrfToken(data.csrf_token);
+  return data;
+}
+
+export async function logoutAdminSession(): Promise<void> {
+  await request<{ success: boolean }>('/api/admin/logout', {
+    method: 'POST',
+  });
+  setCsrfToken('');
+}
+
+// Schools API
+export async function fetchSchools(params: {
+  query?: string;
+  search?: string;
+  status?: string;
+  page_size?: number;
+  cursor?: string;
+} = {}): Promise<SchoolListResponse> {
+  const qp = new URLSearchParams();
+  if (params.query) qp.set('query', params.query);
+  if (params.search) qp.set('search', params.search);
+  if (params.status) qp.set('status', params.status);
+  if (params.page_size) qp.set('page_size', String(params.page_size));
+  if (params.cursor) qp.set('cursor', params.cursor);
+
+  const qs = qp.toString();
+  return request<SchoolListResponse>(`/api/admin/schools${qs ? `?${qs}` : ''}`);
+}
+
+export async function createSchool(data: {
+  name: string;
+  region: string;
+  institution_code?: string;
+  request_id?: string;
+}): Promise<SchoolCreateResponse> {
+  return request<SchoolCreateResponse>('/api/admin/schools', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateSchool(
+  schoolId: string,
+  data: {
+    name?: string;
+    region?: string;
+    institution_code?: string;
+    status?: string;
+    expected_revision: number;
+  }
+): Promise<School> {
+  return request<School>(`/api/admin/schools/${schoolId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+// Invites API
+export async function fetchInvitesForSchool(
+  schoolId: string,
+  params: { page_size?: number; cursor?: string } = {}
+): Promise<InviteListResponse> {
+  const qp = new URLSearchParams();
+  if (params.page_size) qp.set('page_size', String(params.page_size));
+  if (params.cursor) qp.set('cursor', params.cursor);
+  const qs = qp.toString();
+  return request<InviteListResponse>(`/api/admin/schools/${schoolId}/invites${qs ? `?${qs}` : ''}`);
+}
+
+export async function issueInvite(
+  schoolId: string,
+  data: {
+    max_uses?: number;
+    expires_days?: number;
+    memo?: string;
+    request_id?: string;
+  } = {}
+): Promise<InviteIssueResponse> {
+  return request<InviteIssueResponse>(`/api/admin/schools/${schoolId}/invites`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function rotateInvite(
+  inviteId: string,
+  data: {
+    expected_revision: number;
+    max_uses?: number;
+    expires_days?: number;
+    memo?: string;
+    request_id?: string;
+  }
+): Promise<InviteIssueResponse> {
+  return request<InviteIssueResponse>(`/api/admin/invites/${inviteId}/rotate`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function revokeInvite(
+  inviteId: string,
+  data: {
+    expected_revision: number;
+  }
+): Promise<Invite> {
+  return request<Invite>(`/api/admin/invites/${inviteId}/revoke`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+// Join Requests API
+export async function fetchJoinRequests(params: {
+  school_id?: string;
+  status?: string;
+  from_date?: string;
+  to_date?: string;
+  page_size?: number;
+  cursor?: string;
+} = {}): Promise<JoinRequestListResponse> {
+  const qp = new URLSearchParams();
+  if (params.school_id) qp.set('school_id', params.school_id);
+  if (params.status) qp.set('status', params.status);
+  if (params.from_date) qp.set('from_date', params.from_date);
+  if (params.to_date) qp.set('to_date', params.to_date);
+  if (params.page_size) qp.set('page_size', String(params.page_size));
+  if (params.cursor) qp.set('cursor', params.cursor);
+
+  const qs = qp.toString();
+  return request<JoinRequestListResponse>(`/api/admin/join-requests${qs ? `?${qs}` : ''}`);
+}
+
+export async function getJoinRequest(requestId: string): Promise<JoinRequest> {
+  return request<JoinRequest>(`/api/admin/join-requests/${requestId}`);
+}
+
+export async function approveJoinRequest(
+  requestId: string,
+  data: {
+    expected_revision: number;
+    approval_days?: number;
+    request_id?: string;
+  }
+): Promise<JoinRequest> {
+  return request<JoinRequest>(`/api/admin/join-requests/${requestId}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function rejectJoinRequest(
+  requestId: string,
+  data: {
+    expected_revision: number;
+    public_reason?: string;
+    internal_note?: string;
+  }
+): Promise<JoinRequest> {
+  return request<JoinRequest>(`/api/admin/join-requests/${requestId}/reject`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function revokeJoinRequestApproval(
+  requestId: string,
+  data: {
+    expected_revision: number;
+  }
+): Promise<JoinRequest> {
+  return request<JoinRequest>(`/api/admin/join-requests/${requestId}/revoke-approval`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+// Audit API
+export async function fetchAuditEvents(params: {
+  action?: string;
+  target_type?: string;
+  target_id?: string;
+  admin_uid?: string;
+  page_size?: number;
+  cursor?: string;
+} = {}): Promise<AuditListResponse> {
+  const qp = new URLSearchParams();
+  if (params.action) qp.set('action', params.action);
+  if (params.target_type) qp.set('target_type', params.target_type);
+  if (params.target_id) qp.set('target_id', params.target_id);
+  if (params.admin_uid) qp.set('admin_uid', params.admin_uid);
+  if (params.page_size) qp.set('page_size', String(params.page_size));
+  if (params.cursor) qp.set('cursor', params.cursor);
+
+  const qs = qp.toString();
+  return request<AuditListResponse>(`/api/admin/audit-events${qs ? `?${qs}` : ''}`);
+}
+
+// School Memberships API (Stage 4)
+export async function fetchSchoolMembers(
+  schoolId: string,
+  params: {
+    state?: string;
+    page_size?: number;
+    cursor?: string;
+  } = {}
+): Promise<SchoolMemberListResponse> {
+  const qp = new URLSearchParams();
+  if (params.state) qp.set('state', params.state);
+  if (params.page_size) qp.set('page_size', String(params.page_size));
+  if (params.cursor) qp.set('cursor', params.cursor);
+
+  const qs = qp.toString();
+  return request<SchoolMemberListResponse>(`/api/admin/schools/${schoolId}/members${qs ? `?${qs}` : ''}`);
+}
+
+export async function previewMembershipLink(
+  data: MembershipLinkPreviewRequest
+): Promise<MembershipLinkPreviewResponse> {
+  return request<MembershipLinkPreviewResponse>('/api/admin/membership-links/preview', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function commitMembershipLink(
+  data: MembershipLinkCommitRequest
+): Promise<MembershipLinkCommitResponse> {
+  return request<MembershipLinkCommitResponse>('/api/admin/membership-links/commit', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}

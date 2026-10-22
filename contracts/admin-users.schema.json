@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/admin-users.schema.json",
+  "title": "AdminUserDocument",
+  "description": "Firestore collection adminUsers/{uid} schema (schema_version: 1) for authoritative administrator directory",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "uid",
+    "email",
+    "active",
+    "permissions",
+    "revision",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Firebase Auth UID of administrator"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Administrator verified email address"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Whether this administrator account is currently active. If false, sessions are instantly revoked on next request."
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "schools.read",
+          "schools.write",
+          "invites.issue",
+          "invites.revoke",
+          "join_requests.read",
+          "join_requests.decide",
+          "memberships.read",
+          "memberships.link",
+          "audit.read",
+          "admin.manage"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "Granular administrative permissions granted to this admin"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

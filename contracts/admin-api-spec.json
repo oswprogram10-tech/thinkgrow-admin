@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/admin-api-spec.json",
+  "title": "AdminApiContract",
+  "description": "API contract specification for ThinkGrow Admin endpoints (Sections 5 & 9.1 of Implementation Plan v1.1)",
+  "type": "object",
+  "properties": {
+    "endpoints": {
+      "type": "object",
+      "properties": {
+        "POST /api/admin/session": {
+          "description": "Issues admin session cookie and returns admin profile + CSRF token upon verifying Firebase Auth ID token and active admin status"
+        },
+        "GET /api/admin/session": {
+          "description": "Returns current authenticated administrator profile and allowed actions"
+        },
+        "POST /api/admin/logout": {
+          "description": "Revokes current administrator session and clears session cookie"
+        },
+        "GET /api/admin/schools": {
+          "description": "List schools with search, status filter, and pagination (Permission: schools.read)",
+          "request": {
+            "query": {
+              "query": { "type": "string" },
+              "status": { "type": "string", "enum": ["active", "enrollment_closed", "archived"] },
+              "page_size": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+              "cursor": { "type": ["string", "null"], "description": "Opaque cursor returned by the previous page" }
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["schools", "total_count", "page_size", "next_cursor", "has_more"],
+              "properties": {
+                "schools": { "type": "array" },
+                "total_count": { "type": "integer" },
+                "page_size": { "type": "integer" },
+                "next_cursor": { "type": ["string", "null"] },
+                "has_more": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "POST /api/admin/schools": {
+          "description": "Register a new school (Permission: schools.write)",
+          "request": {
+            "body": {
+              "type": "object",
+              "required": ["name", "region"],
+              "properties": {
+                "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+                "region": { "type": "string", "minLength": 2, "maxLength": 50 },
+                "institution_code": { "type": ["string", "null"], "maxLength": 50 },
+                "request_id": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "response": {
+            "status": 201,
+            "body": { "type": "object", "required": ["school"] }
+          }
+        },
+        "GET /api/admin/schools/{id}": {
+          "description": "Get detailed school record (Permission: schools.read)"
+        },
+        "PATCH /api/admin/schools/{id}": {
+          "description": "Update school basic info and enrollment status with revision concurrency check (Permission: schools.write)",
+          "request": {
+            "body": {
+              "type": "object",
+              "required": ["expected_revision"],
+              "properties": {
+                "name": { "type": "string" },
+                "region": { "type": "string" },
+                "institution_code": { "type": ["string", "null"] },
+                "status": { "type": "string", "enum": ["active", "enrollment_closed", "archived"] },
+                "expected_revision": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "POST /api/admin/schools/{id}/invites": {
+          "description": "Issue new invite code returning plaintext code ONCE (Permission: invites.issue, Recent Auth required)",
+          "request": {
+            "body": {
+              "type": "object",
+              "properties": {
+                "max_uses": { "type": "integer", "minimum": 1, "default": 100 },
+                "expires_days": { "type": "integer", "minimum": 1, "maximum": 365, "default": 30 },
+                "memo": { "type": ["string", "null"], "maxLength": 500 },
+                "request_id": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "response": {
+            "status": 201,
+            "body": {
+              "type": "object",
+              "required": ["invite", "code"],
+              "properties": {
+                "invite": { "type": "object" },
+                "code": { "type": "string", "description": "Plaintext invite code shown ONLY ONCE" }
+              }
+            }
+          }
+        },
+        "GET /api/admin/schools/{id}/invites": {
+          "description": "List school invite codes without plaintext code or token_hash (Permission: schools.read)",
+          "request": {
+            "query": {
+              "page_size": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 },
+              "cursor": { "type": ["string", "null"] }
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["invites", "total_count", "next_cursor", "has_more"],
+              "properties": {
+                "invites": { "type": "array" },
+                "total_count": { "type": "integer" },
+                "next_cursor": { "type": ["string", "null"] },
+                "has_more": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "POST /api/admin/invites/{id}/revoke": {
+          "description": "Revoke an active invite code (Permission: invites.revoke, Recent Auth required)"
+        },
+        "POST /api/admin/invites/{id}/rotate": {
+          "description": "Atomically revoke current generation code and issue next generation code (Permission: invites.issue, Recent Auth required)"
+        },
+        "GET /api/admin/join-requests": {
+          "description": "List join requests by school, status, and date range (Permission: join_requests.read)",
+          "request": {
+            "query": {
+              "school_id": { "type": "string" },
+              "status": { "type": "string" },
+              "from_date": { "type": "string" },
+              "to_date": { "type": "string" },
+              "page_size": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+              "cursor": { "type": ["string", "null"] }
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["requests", "pending_count", "total_count", "page_size", "next_cursor", "has_more"],
+              "properties": {
+                "requests": { "type": "array" },
+                "pending_count": { "type": "integer" },
+                "total_count": { "type": "integer" },
+                "page_size": { "type": "integer" },
+                "next_cursor": { "type": ["string", "null"] },
+                "has_more": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "GET /api/admin/join-requests/{id}": {
+          "description": "Get join request detail including internal note (Permission: join_requests.read)"
+        },
+        "POST /api/admin/join-requests/{id}/approve": {
+          "description": "Approve pending join request and reserve invite capacity in Firestore transaction (Permission: join_requests.decide, Recent Auth required)"
+        },
+        "POST /api/admin/join-requests/{id}/reject": {
+          "description": "Reject pending join request recording public reason and confidential internal note (Permission: join_requests.decide, Recent Auth required)"
+        },
+        "POST /api/admin/join-requests/{id}/revoke-approval": {
+          "description": "Revoke uncompleted approved join request releasing reserved seat (Permission: join_requests.decide, Recent Auth required)"
+        },
+        "GET /api/admin/audit-events": {
+          "description": "List administrative audit events with cursor pagination (Permission: audit.read)",
+          "request": {
+            "query": {
+              "action": { "type": "string" },
+              "target_type": { "type": "string" },
+              "target_id": { "type": "string" },
+              "admin_uid": { "type": "string" },
+              "page_size": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+              "cursor": { "type": ["string", "null"] }
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["events", "total_count", "page_size", "next_cursor", "has_more"],
+              "properties": {
+                "events": { "type": "array" },
+                "total_count": { "type": "integer" },
+                "page_size": { "type": "integer" },
+                "next_cursor": { "type": ["string", "null"] },
+                "has_more": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "GET /api/admin/schools/{school_id}/members": {
+          "description": "List school membership directory with cursor pagination (Permission: schools.read)",
+          "request": {
+            "query": {
+              "state": { "type": "string", "enum": ["active", "suspended", "legacy_unassigned"] },
+              "page_size": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+              "cursor": { "type": ["string", "null"] }
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["members", "total_count", "page_size", "next_cursor", "has_more"],
+              "properties": {
+                "members": { "type": "array" },
+                "total_count": { "type": "integer" },
+                "page_size": { "type": "integer" },
+                "next_cursor": { "type": ["string", "null"] },
+                "has_more": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "POST /api/admin/membership-links/preview": {
+          "description": "Preview impact of linking an existing teacher to a school (Permission: schools.write, CSRF required)",
+          "request": {
+            "body": {
+              "type": "object",
+              "required": ["teacher_id", "school_id"],
+              "properties": {
+                "teacher_id": { "type": "string" },
+                "school_id": { "type": "string" }
+              }
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["teacher_id", "teacher_name", "masked_email", "school_id", "school_name", "current_state", "target_state", "preview_token", "preview_hash", "expected_revision", "expires_at"]
+            }
+          }
+        },
+        "POST /api/admin/membership-links/commit": {
+          "description": "Atomically commit an approved membership link for an existing teacher (Permission: schools.write, Recent Auth & CSRF required)",
+          "request": {
+            "body": {
+              "type": "object",
+              "required": ["request_id", "teacher_id", "school_id", "preview_token", "expected_revision"],
+              "properties": {
+                "request_id": { "type": "string" },
+                "teacher_id": { "type": "string" },
+                "school_id": { "type": "string" },
+                "preview_token": { "type": "string" },
+                "expected_revision": { "type": "integer" }
+              }
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "type": "object",
+              "required": ["success", "membership"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

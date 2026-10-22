@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thinkgrow.app/schemas/school-invites.schema.json",
+  "title": "SchoolInviteDocument",
+  "description": "Firestore collection schoolInvites/{invite_id} schema (schema_version: 1)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "invite_id",
+    "school_id",
+    "token_hash",
+    "hash_version",
+    "status",
+    "expires_at",
+    "max_uses",
+    "successful_uses",
+    "reserved_uses",
+    "created_by_admin_uid",
+    "generation",
+    "revision",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "invite_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Unique randomly generated invite ID"
+    },
+    "school_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$",
+      "description": "Target school ID"
+    },
+    "token_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hash of secret raw invite token. Raw token is NEVER stored."
+    },
+    "hash_version": {
+      "type": "string",
+      "const": "sha256-v1"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "revoked"],
+      "description": "Active or administratively revoked"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of invite expiration"
+    },
+    "max_uses": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Maximum allowable successful registrations"
+    },
+    "successful_uses": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Completed account registrations using this invite"
+    },
+    "reserved_uses": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Approved but not yet completed registration reservations. Capacity check: successful_uses + reserved_uses < max_uses"
+    },
+    "created_by_admin_uid": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Firebase Auth UID of administrator who issued this code"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Code rotation generation number for this school"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optimistic concurrency revision number"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

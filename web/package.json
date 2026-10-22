@@ -1,0 +1,19 @@
+{
+  "name": "thinkgrow-admin-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "node test-ui-escape.mjs"
+  },
+  "dependencies": {
+    "firebase": "^10.14.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.9"
+  }
+}
