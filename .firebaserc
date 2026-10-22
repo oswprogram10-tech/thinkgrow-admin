@@ -1,0 +1,13 @@
+{
+  "projects": {},
+  "targets": {
+    "schoolclassscorecheck": {
+      "hosting": {
+        "admin": [
+          "thinkgrow-admin-schoolclassscorecheck"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
