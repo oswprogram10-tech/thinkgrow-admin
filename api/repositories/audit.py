@@ -95,7 +95,7 @@ def list_audit_events(
     if admin_uid:
         q = q.where("admin_uid", "==", admin_uid)
 
-    q = q.order_by("timestamp", direction="DESCENDING").order_by("__name__")
+    q = q.order_by("timestamp", direction="DESCENDING").order_by("__name__", direction="DESCENDING")
     total_count = get_query_count(q)
 
     if cursor:

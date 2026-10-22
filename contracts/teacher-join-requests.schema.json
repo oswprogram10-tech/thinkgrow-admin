@@ -125,6 +125,11 @@
       "maxLength": 128,
       "description": "Teacher identity ID linked upon successful completion"
     },
+    "completed_uid": {
+      "type": ["string", "null"],
+      "maxLength": 128,
+      "description": "Firebase Auth UID linked upon successful completion"
+    },
     "revision": {
       "type": "integer",
       "minimum": 1,

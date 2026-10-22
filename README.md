@@ -78,6 +78,7 @@ cd C:/Users/oswtv/Documents/Codex/thinkgrow-admin
 Copy-Item .env.example .env
 ```
 필요에 따라 `.env` 파일 내 `FIREBASE_PROJECT_ID`, `ALLOWED_ORIGINS` 등을 조정합니다.
+로컬 에뮬레이터는 `FIRESTORE_DATABASE_ID=(default)`를 사용합니다. 운영 관리자 API는 수업 자료 DB와 분리된 `FIRESTORE_DATABASE_ID=thinkgrow-school-registry`를 사용합니다. 교사 계정 확인은 `TEACHER_DIRECTORY_URL`과 `TEACHER_DIRECTORY_SERVICE_ACCOUNT_EMAIL`로 지정한 인증된 서버 API만 이용하며, 교사 자료 DB를 직접 조회하지 않습니다.
 
 ---
 

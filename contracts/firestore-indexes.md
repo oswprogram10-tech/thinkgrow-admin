@@ -45,7 +45,7 @@ The existing teacher platform writes only hashed actor/subject identifiers to `p
 
 ## 2. Query Bounds & Cursor Specification
 - **Page Fetch Bound:** The page query returns at most `.limit(page_size + 1)` documents (where `page_size <= 100`). Exact `total_count` uses Firestore's native aggregation query; the application never falls back to downloading all matching documents.
-- **Stable Ordering:** Every paginated query orders by its primary sort field and then by document ID (`__name__`) so equal sort values cannot cause skipped or duplicated documents.
+- **Stable Ordering:** Every paginated query orders by its primary sort field and then by document ID (`__name__`) in the same direction so equal sort values cannot cause skipped or duplicated documents. Newest-first and generation listings use DESC/DESC; normalized school-name searches use ASC/ASC. This matches the implicit document-ID direction of the indexes above and avoids extra mixed-direction indexes.
 - **Cursor Structure:** Opaque URL-safe Base64 token containing:
   - `sf`: Sort field name
   - `sv`: Sort field value of the boundary document

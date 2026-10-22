@@ -205,7 +205,8 @@ def list_schools(
         sort_field = "name_key"
     else:
         q = q.order_by("created_at", direction="DESCENDING")
-    q = q.order_by("__name__")
+    # Firestore's default index uses the primary sort direction for document IDs.
+    q = q.order_by("__name__", direction="ASCENDING" if query else "DESCENDING")
 
     total_count = get_query_count(q)
 

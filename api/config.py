@@ -1,4 +1,5 @@
 import os
+import re
 from typing import List, Optional
 from urllib.parse import urlparse
 from dotenv import load_dotenv
@@ -26,6 +27,18 @@ class Settings:
         self.firebase_project_id: str = env.get("FIREBASE_PROJECT_ID", "demo-thinkgrow-admin").strip()
         if not self.firebase_project_id:
             raise ValueError("FIREBASE_PROJECT_ID는 비어 있을 수 없습니다.")
+
+        # Production must use the dedicated school registry database. Local
+        # development and tests remain on the isolated emulator's default DB.
+        self.firestore_database_id: str = env.get("FIRESTORE_DATABASE_ID", "(default)").strip()
+        self.teacher_directory_url: str = env.get("TEACHER_DIRECTORY_URL", "").strip().rstrip("/")
+        self.teacher_directory_service_account_email: str = env.get(
+            "TEACHER_DIRECTORY_SERVICE_ACCOUNT_EMAIL", ""
+        ).strip().lower()
+        self.teacher_app_service_account_email: str = env.get(
+            "TEACHER_APP_SERVICE_ACCOUNT_EMAIL", ""
+        ).strip().lower()
+        self.admin_service_audience: str = env.get("ADMIN_SERVICE_AUDIENCE", "").strip().rstrip("/")
 
         # Emulator hosts
         self.auth_emulator_host: str = env.get("FIREBASE_AUTH_EMULATOR_HOST", "").strip()
@@ -72,6 +85,35 @@ class Settings:
 
             if self.auth_emulator_host or self.firestore_emulator_host:
                 raise ValueError("운영 환경(production)에서는 Firebase 에뮬레이터 설정을 활성화할 수 없습니다.")
+
+            if self.firestore_database_id == "(default)":
+                raise ValueError("운영 관리자 API는 FIRESTORE_DATABASE_ID에 전용 데이터베이스 ID를 지정해야 합니다.")
+            if not re.fullmatch(r"[a-z][a-z0-9-]{2,62}", self.firestore_database_id):
+                raise ValueError("FIRESTORE_DATABASE_ID는 소문자·숫자·하이픈으로 된 3~63자 ID여야 합니다.")
+
+            if not self.teacher_directory_url or not self.teacher_directory_service_account_email:
+                raise ValueError("운영 환경에서는 교사 디렉터리 API URL과 호출 서비스 계정을 설정해야 합니다.")
+            directory_url = urlparse(self.teacher_directory_url)
+            if (directory_url.scheme != "https" or not directory_url.hostname
+                    or directory_url.username or directory_url.password
+                    or directory_url.path not in ("", "/")
+                    or directory_url.query or directory_url.fragment):
+                raise ValueError("TEACHER_DIRECTORY_URL은 HTTPS 서비스 원본 주소여야 합니다.")
+            if not re.fullmatch(r"[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com",
+                                self.teacher_directory_service_account_email):
+                raise ValueError("TEACHER_DIRECTORY_SERVICE_ACCOUNT_EMAIL 형식이 올바르지 않습니다.")
+
+            if not self.teacher_app_service_account_email or not self.admin_service_audience:
+                raise ValueError("운영 환경에서는 교사 API 호출 서비스 계정과 관리자 API audience가 필요합니다.")
+            if not re.fullmatch(r"[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com",
+                                self.teacher_app_service_account_email):
+                raise ValueError("TEACHER_APP_SERVICE_ACCOUNT_EMAIL 형식이 올바르지 않습니다.")
+            admin_audience = urlparse(self.admin_service_audience)
+            if (admin_audience.scheme != "https" or not admin_audience.hostname
+                    or admin_audience.username or admin_audience.password
+                    or admin_audience.path not in ("", "/")
+                    or admin_audience.query or admin_audience.fragment):
+                raise ValueError("ADMIN_SERVICE_AUDIENCE는 HTTPS 서비스 원본 주소여야 합니다.")
 
             if not self.cookie_secure:
                 raise ValueError("운영 환경(production)에서는 COOKIE_SECURE가 반드시 True여야 합니다.")

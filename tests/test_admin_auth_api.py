@@ -331,6 +331,11 @@ def test_fail_closed_production_settings_requires_membership_secret():
     env = {
         "APP_ENV": "production",
         "FIREBASE_PROJECT_ID": "schoolclassscorecheck",
+        "FIRESTORE_DATABASE_ID": "thinkgrow-school-registry",
+        "TEACHER_DIRECTORY_URL": "https://think-grow-api-hsadavgjkq-uc.a.run.app",
+        "TEACHER_DIRECTORY_SERVICE_ACCOUNT_EMAIL": "think-grow-admin-api-sa@schoolclassscorecheck.iam.gserviceaccount.com",
+        "TEACHER_APP_SERVICE_ACCOUNT_EMAIL": "think-grow-api-sa@schoolclassscorecheck.iam.gserviceaccount.com",
+        "ADMIN_SERVICE_AUDIENCE": "https://thinkgrow-admin-api-hsadavgjkq-uc.a.run.app",
         "COOKIE_SECURE": "true",
         "ALLOWED_ORIGINS": "https://admin.thinkgrow.app",
     }
@@ -341,6 +346,11 @@ def test_fail_closed_production_settings_rejects_short_membership_secret():
     env = {
         "APP_ENV": "production",
         "FIREBASE_PROJECT_ID": "schoolclassscorecheck",
+        "FIRESTORE_DATABASE_ID": "thinkgrow-school-registry",
+        "TEACHER_DIRECTORY_URL": "https://think-grow-api-hsadavgjkq-uc.a.run.app",
+        "TEACHER_DIRECTORY_SERVICE_ACCOUNT_EMAIL": "think-grow-admin-api-sa@schoolclassscorecheck.iam.gserviceaccount.com",
+        "TEACHER_APP_SERVICE_ACCOUNT_EMAIL": "think-grow-api-sa@schoolclassscorecheck.iam.gserviceaccount.com",
+        "ADMIN_SERVICE_AUDIENCE": "https://thinkgrow-admin-api-hsadavgjkq-uc.a.run.app",
         "COOKIE_SECURE": "true",
         "ALLOWED_ORIGINS": "https://admin.thinkgrow.app",
         "MEMBERSHIP_PREVIEW_SECRET": "too-short",
@@ -352,11 +362,40 @@ def test_production_settings_accepts_secret_manager_value():
     env = {
         "APP_ENV": "production",
         "FIREBASE_PROJECT_ID": "schoolclassscorecheck",
+        "FIRESTORE_DATABASE_ID": "thinkgrow-school-registry",
+        "TEACHER_DIRECTORY_URL": "https://think-grow-api-hsadavgjkq-uc.a.run.app",
+        "TEACHER_DIRECTORY_SERVICE_ACCOUNT_EMAIL": "think-grow-admin-api-sa@schoolclassscorecheck.iam.gserviceaccount.com",
+        "TEACHER_APP_SERVICE_ACCOUNT_EMAIL": "think-grow-api-sa@schoolclassscorecheck.iam.gserviceaccount.com",
+        "ADMIN_SERVICE_AUDIENCE": "https://thinkgrow-admin-api-hsadavgjkq-uc.a.run.app",
         "COOKIE_SECURE": "true",
         "ALLOWED_ORIGINS": "https://admin.thinkgrow.app",
         "MEMBERSHIP_PREVIEW_SECRET": "x" * 32,
     }
     assert Settings(override_env=env).membership_preview_secret == "x" * 32
+
+def test_production_settings_rejects_default_firestore_database():
+    env = {
+        "APP_ENV": "production",
+        "FIREBASE_PROJECT_ID": "schoolclassscorecheck",
+        "FIRESTORE_DATABASE_ID": "(default)",
+        "COOKIE_SECURE": "true",
+        "ALLOWED_ORIGINS": "https://admin.thinkgrow.app",
+        "MEMBERSHIP_PREVIEW_SECRET": "x" * 32,
+    }
+    with pytest.raises(ValueError, match="전용 데이터베이스"):
+        Settings(override_env=env)
+
+def test_production_settings_requires_teacher_directory_bridge():
+    env = {
+        "APP_ENV": "production",
+        "FIREBASE_PROJECT_ID": "schoolclassscorecheck",
+        "FIRESTORE_DATABASE_ID": "thinkgrow-school-registry",
+        "COOKIE_SECURE": "true",
+        "ALLOWED_ORIGINS": "https://admin.thinkgrow.app",
+        "MEMBERSHIP_PREVIEW_SECRET": "x" * 32,
+    }
+    with pytest.raises(ValueError, match="교사 디렉터리 API"):
+        Settings(override_env=env)
 
 def test_fail_closed_development_settings_rejects_real_project():
     env_bad = {

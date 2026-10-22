@@ -56,7 +56,7 @@ def list_join_requests(
     if to_date:
         q = q.where("created_at", "<=", to_date)
 
-    q = q.order_by("created_at", direction="DESCENDING").order_by("__name__")
+    q = q.order_by("created_at", direction="DESCENDING").order_by("__name__", direction="DESCENDING")
     total_count = get_query_count(q)
 
     # Bounded pending count query

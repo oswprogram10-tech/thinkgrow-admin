@@ -15,6 +15,7 @@ from api.routes import (
     join_requests_routes,
     memberships_routes,
     schools_routes,
+    teacher_application_routes,
 )
 
 @asynccontextmanager
@@ -155,3 +156,4 @@ app.include_router(join_requests_routes.router)
 app.include_router(memberships_routes.router)
 app.include_router(audit_routes.router)
 app.include_router(future_routes.router)
+app.include_router(teacher_application_routes.router)

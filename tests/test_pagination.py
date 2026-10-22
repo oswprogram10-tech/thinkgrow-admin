@@ -9,6 +9,8 @@ from api.repositories.join_requests import list_join_requests
 from api.repositories.pagination import apply_cursor, decode_cursor, encode_cursor, get_query_count
 from api.repositories.schools import list_schools
 from tests.mock_firestore import MockFirestoreClient
+from unittest.mock import patch
+import importlib
 
 
 @pytest.mark.parametrize(
@@ -32,7 +34,7 @@ def test_cursor_serializes_as_valid_firestore_order_values(sort_field, sort_valu
     query = (
         client.collection("cursorTest")
         .order_by(sort_field, direction=direction)
-        .order_by("__name__")
+        .order_by("__name__", direction=direction)
     )
     query = apply_cursor(query, cursor_data)
 
@@ -119,6 +121,38 @@ def test_all_repository_lists_walk_cursor_pages_without_duplicates():
     ):
         ids = [row[id_field] for row in rows]
         assert len(ids) == len(set(ids))
+        assert ids == sorted(ids, reverse=True)
+
+
+@pytest.mark.parametrize("module_name,fetch_name,kwargs", [
+    ("schools", "list_schools", {}),
+    ("schools", "list_schools", {"status": "active"}),
+    ("schools", "list_schools", {"query": "학교"}),
+    ("schools", "list_schools", {"status": "active", "query": "학교"}),
+    ("invites", "list_invites_for_school", {"school_id": "synthetic"}),
+    ("join_requests", "list_join_requests", {}),
+    ("join_requests", "list_join_requests", {"school_id": "synthetic", "status": "pending"}),
+    ("audit", "list_audit_events", {}),
+    ("audit", "list_audit_events", {"action": "schools.create"}),
+])
+def test_repository_query_matches_firestore_index_document_id_direction(module_name, fetch_name, kwargs):
+    """Serialize real SDK queries: mixed DESC/ASC requires an unplanned composite index."""
+    module = importlib.import_module("api.repositories." + module_name)
+    db = firestore.Client(project="demo-thinkgrow-admin", credentials=AnonymousCredentials())
+    captured = []
+
+    class StopBeforeNetwork(Exception):
+        pass
+
+    def capture(query):
+        captured.append(query._to_protobuf())
+        raise StopBeforeNetwork()
+
+    with patch.object(module, "get_query_count", side_effect=capture), pytest.raises(StopBeforeNetwork):
+        getattr(module, fetch_name)(db=db, **kwargs)
+    orders = captured[0].order_by
+    assert orders[-1].field.field_path == "__name__"
+    assert orders[-1].direction == orders[-2].direction
 
 
 def test_count_failure_never_falls_back_to_full_document_download():

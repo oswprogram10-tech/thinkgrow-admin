@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from google.cloud.firestore_v1.base_query import FieldFilter
 from api.config import settings
 from api.firebase_init import get_firestore_client
+from api.integrations.teacher_directory import get_teacher_record
 from api.models.errors import AdminAppException, SchoolNotFoundException
 from api.repositories.audit import record_audit_event
 from api.repositories.firestore import run_in_transaction
@@ -17,7 +18,6 @@ from api.repositories.pagination import apply_cursor, decode_cursor, encode_curs
 
 MEMBERSHIPS_COLLECTION = "schoolMemberships"
 SCHOOLS_COLLECTION = "schools"
-TEACHERS_COLLECTION = "teachers"
 AUDIT_COLLECTION = "adminAuditLogs"
 
 PREVIEW_MAX_AGE_SECONDS = 900  # 15 minutes
@@ -210,16 +210,7 @@ def preview_membership_link(
         )
 
     # 2. Teacher check
-    teacher_ref = db.collection(TEACHERS_COLLECTION).document(teacher_id)
-    teacher_snap = teacher_ref.get()
-    if not teacher_snap.exists:
-        raise AdminAppException(
-            code="TEACHER_NOT_FOUND",
-            message=f"교사 계정({teacher_id})을 찾을 수 없습니다.",
-            status_code=404,
-            retryable=False,
-        )
-    teacher_data = teacher_snap.to_dict() or {}
+    teacher_data = get_teacher_record(teacher_id)
     if teacher_data.get("active") is not True:
         raise AdminAppException(
             code="TEACHER_INACTIVE",
@@ -323,6 +314,11 @@ def commit_membership_link(
         "expected_revision": expected_revision,
     }
 
+    # The school directory is a separate database/service. Resolve the teacher
+    # immediately before the local transaction; cross-database atomic locking is
+    # intentionally not claimed. The membership write remains atomic in this DB.
+    teacher_data = get_teacher_record(teacher_id)
+
     def _txn_commit(transaction):
         # A. Idempotency reservation check inside transaction
         existing_result_id = check_and_reserve_operation(
@@ -352,17 +348,7 @@ def commit_membership_link(
                 retryable=False,
             )
 
-        # C. Read and lock teacher
-        teacher_ref = db.collection(TEACHERS_COLLECTION).document(teacher_id)
-        teacher_snap = teacher_ref.get(transaction=transaction)
-        if not teacher_snap.exists:
-            raise AdminAppException(
-                code="TEACHER_NOT_FOUND",
-                message=f"교사 계정({teacher_id})을 찾을 수 없습니다.",
-                status_code=404,
-                retryable=False,
-            )
-        teacher_data = teacher_snap.to_dict() or {}
+        # C. Teacher identity was freshly checked by the authenticated directory API.
         if teacher_data.get("active") is not True:
             raise AdminAppException(
                 code="TEACHER_INACTIVE",

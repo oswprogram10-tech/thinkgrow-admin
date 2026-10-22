@@ -101,6 +101,8 @@ def wait_ready(url: str, process: subprocess.Popen, label: str, timeout: float =
         except requests.RequestException:
             pass
         time.sleep(0.25)
+    if label == "demo Auth emulator" and EMULATOR_DIAGNOSTICS:
+        RUNNER_DETAIL = " Firebase startup: " + " | ".join(EMULATOR_DIAGNOSTICS[-8:])
     raise RuntimeError(f"Local {label} did not become ready in time")
 
 
@@ -228,15 +230,16 @@ def delete_new_docs(db, collection: str, before: set[str]) -> None:
             snapshot.reference.delete()
 
 
-def cleanup_synthetic(db, auth_app, admin_uid: str | None, admin_auth: str | None,
-                      email: str, school_name: str, baseline: dict[str, set[str]]) -> None:
+def cleanup_synthetic(admin_db, teacher_db, auth_app, admin_uid: str | None, admin_auth: str | None,
+                      email: str, school_name: str, baseline_admin: dict[str, set[str]],
+                      baseline_teacher: dict[str, set[str]]) -> None:
     from firebase_admin import auth
 
     school_ids = []
-    for snap in db.collection("schools").where("name", "==", school_name).stream():
+    for snap in admin_db.collection("schools").where("name", "==", school_name).stream():
         school_ids.append(snap.id)
 
-    request_snaps = list(db.collection("teacherJoinRequests").where("email", "==", email).stream())
+    request_snaps = list(admin_db.collection("teacherJoinRequests").where("email", "==", email).stream())
     request_ids = [snap.id for snap in request_snaps]
     teacher_ids = set()
     teacher_uids = set()
@@ -244,7 +247,7 @@ def cleanup_synthetic(db, auth_app, admin_uid: str | None, admin_auth: str | Non
         data = snap.to_dict() or {}
         if data.get("teacher_id"):
             teacher_ids.add(data["teacher_id"])
-    for snap in db.collection("teachers").where("email", "==", email).stream():
+    for snap in teacher_db.collection("teachers").where("email", "==", email).stream():
         teacher_ids.add(snap.id)
         uid = (snap.to_dict() or {}).get("uid")
         if uid:
@@ -255,54 +258,57 @@ def cleanup_synthetic(db, auth_app, admin_uid: str | None, admin_auth: str | Non
         pass
 
     for teacher_id in teacher_ids:
-        for snap in db.collection("classes").where("owner_id", "==", teacher_id).stream():
+        for snap in teacher_db.collection("classes").where("owner_id", "==", teacher_id).stream():
             class_id = snap.id
-            for audit in db.collection("auditLogs").where("target_id", "==", class_id).stream():
+            for audit in teacher_db.collection("auditLogs").where("target_id", "==", class_id).stream():
                 audit.reference.delete()
             snap.reference.delete()
         for collection in ("teachers", "schoolMemberships", "teacherSetups", "teacherPolicies", "teacherAIAccounts"):
-            db.collection(collection).document(teacher_id).delete()
-        for audit in db.collection("auditLogs").where("actor_id", "==", teacher_id).stream():
+            teacher_db.collection(collection).document(teacher_id).delete()
+        for audit in teacher_db.collection("auditLogs").where("actor_id", "==", teacher_id).stream():
             audit.reference.delete()
     for uid in teacher_uids:
         for collection in ("uidMappings", "teacherRecovery"):
-            db.collection(collection).document(uid).delete()
+            teacher_db.collection(collection).document(uid).delete()
         try:
             auth.delete_user(uid, app=auth_app)
         except Exception:
             pass
 
     email_hash = hashlib.sha256(email.strip().casefold().encode("utf-8")).hexdigest()
-    for collection in ("teacherJoinRequestEmailIndex", "teacherEmails"):
-        db.collection(collection).document(email_hash).delete()
+    admin_db.collection("teacherJoinRequestEmailIndex").document(email_hash).delete()
+    teacher_db.collection("teacherEmails").document(email_hash).delete()
     for request_id in request_ids:
         request_data = next((s.to_dict() or {} for s in request_snaps if s.id == request_id), {})
         revision = request_data.get("approval_revision", 1)
         job_id = "signup_" + hashlib.sha256(f"{request_id}:{revision}".encode()).hexdigest()[:40]
-        db.collection("schoolSignupRequests").document(job_id).delete()
-        db.collection("teacherJoinRequests").document(request_id).delete()
+        admin_db.collection("schoolSignupRequests").document(job_id).delete()
+        admin_db.collection("teacherJoinRequests").document(request_id).delete()
         for collection in ("adminAuditLogs", "adminOperationRequests"):
-            for snap in db.collection(collection).where("result_id", "==", request_id).stream():
+            for snap in admin_db.collection(collection).where("result_id", "==", request_id).stream():
                 snap.reference.delete()
-        for snap in db.collection("adminAuditLogs").where("target_id", "==", request_id).stream():
+        for snap in admin_db.collection("adminAuditLogs").where("target_id", "==", request_id).stream():
             snap.reference.delete()
     for school_id in school_ids:
-        for snap in db.collection("schoolInvites").where("school_id", "==", school_id).stream():
+        for snap in admin_db.collection("schoolInvites").where("school_id", "==", school_id).stream():
             invite_id = snap.id
-            for audit in db.collection("adminAuditLogs").where("target_id", "==", invite_id).stream():
+            for audit in admin_db.collection("adminAuditLogs").where("target_id", "==", invite_id).stream():
                 audit.reference.delete()
             snap.reference.delete()
-        for audit in db.collection("adminAuditLogs").where("target_id", "==", school_id).stream():
+        for audit in admin_db.collection("adminAuditLogs").where("target_id", "==", school_id).stream():
             audit.reference.delete()
-        db.collection("schools").document(school_id).delete()
+        admin_db.collection("schools").document(school_id).delete()
+        teacher_db.collection("schools").document(school_id).delete()
 
     for uid in (admin_uid,):
         if uid:
-            db.collection("adminUsers").document(uid).delete()
-            for snap in db.collection("adminSessions").where("uid", "==", uid).stream():
+            admin_db.collection("adminUsers").document(uid).delete()
+            for snap in admin_db.collection("adminSessions").where("uid", "==", uid).stream():
                 snap.reference.delete()
-    for collection, ids in baseline.items():
-        delete_new_docs(db, collection, ids)
+    for collection, ids in baseline_admin.items():
+        delete_new_docs(admin_db, collection, ids)
+    for collection, ids in baseline_teacher.items():
+        delete_new_docs(teacher_db, collection, ids)
 
     if admin_auth:
         try:
@@ -344,8 +350,11 @@ def main() -> int:
     os.environ["FIRESTORE_EMULATOR_HOST"] = FIRESTORE_HOST
     auth_app = firebase_admin.initialize_app(
         EmulatorCredential(), options={"projectId": PROJECT}, name="stage05-browser-runner")
-    db = firestore.Client(project=PROJECT, credentials=AnonymousCredentials())
-    baseline: dict[str, set[str]] = {}
+    teacher_db = firestore.Client(project=PROJECT, credentials=AnonymousCredentials())
+    admin_db = firestore.Client(project=PROJECT, credentials=AnonymousCredentials(),
+                                database="thinkgrow-school-registry")
+    baseline_admin: dict[str, set[str]] = {}
+    baseline_teacher: dict[str, set[str]] = {}
     emulators_ready = False
 
     admin_uid = None
@@ -383,14 +392,18 @@ def main() -> int:
         wait_ready(FIRESTORE_URL, emulator_process, "demo Firestore emulator")
         emulators_ready = True
         RUNNER_STAGE = "emulator baseline"
-        baseline = {
-            name: {doc.id for doc in db.collection(name).stream()}
-            for name in ("publicSignupRateLimits", "adminOperationRequests")
+        baseline_admin = {
+            name: {doc.id for doc in admin_db.collection(name).stream()}
+            for name in ("adminOperationRequests",)
+        }
+        baseline_teacher = {
+            name: {doc.id for doc in teacher_db.collection(name).stream()}
+            for name in ("publicSignupRateLimits",)
         }
 
         RUNNER_STAGE = "synthetic administrator seed"
         admin_uid, admin_id_token = create_demo_auth_user(admin_email, admin_password)
-        seed_demo_admin(db, admin_uid, admin_email)
+        seed_demo_admin(admin_db, admin_uid, admin_email)
 
         RUNNER_STAGE = "temporary teacher Hosting build"
         dist_root = PLATFORM_ROOT / "dist"
@@ -428,6 +441,7 @@ def main() -> int:
         admin_env = os.environ.copy()
         admin_env.update({
             "APP_ENV": "test", "FIREBASE_PROJECT_ID": PROJECT,
+            "FIRESTORE_DATABASE_ID": "thinkgrow-school-registry",
             "FIREBASE_AUTH_EMULATOR_HOST": AUTH_HOST,
             "FIRESTORE_EMULATOR_HOST": FIRESTORE_HOST,
             "ALLOWED_ORIGINS": "http://127.0.0.1:5173",
@@ -481,6 +495,7 @@ def main() -> int:
         teacher_env.update({
             "THINKGROW_ENV": "emulator", "GCLOUD_PROJECT": PROJECT,
             "PORT": str(teacher_port), "THINKGROW_PUBLIC_ORIGIN": f"http://127.0.0.1:{teacher_port}",
+            "THINKGROW_ADMIN_API_URL": "http://127.0.0.1:8000",
             "FIREBASE_AUTH_EMULATOR_HOST": AUTH_HOST,
             "FIRESTORE_EMULATOR_HOST": FIRESTORE_HOST,
             "THINKGROW_TEACHER_SIGNUP_MODE": "school_approval",
@@ -530,6 +545,8 @@ def main() -> int:
             RUNNER_DETAIL = f" Browser substage={stage}; error={error_type}."
             if isinstance(diagnostic, dict):
                 RUNNER_DETAIL += " Registration response=" + json.dumps(diagnostic, ensure_ascii=True)
+            elif isinstance(summary.get("mismatch_guard"), dict):
+                RUNNER_DETAIL += " Email-mismatch guard=" + json.dumps(summary["mismatch_guard"], ensure_ascii=True)
             raise RuntimeError(f"Stage 5 browser flow failed at {stage} ({error_type})")
 
         RUNNER_STAGE = "verify synthetic Firestore records"
@@ -538,9 +555,9 @@ def main() -> int:
         class_id = summary.get("class_id")
         if not (school_id and request_id and class_id):
             raise RuntimeError("Browser flow returned an incomplete non-secret acceptance summary")
-        school_doc = db.collection("schools").document(school_id).get().to_dict() or {}
-        request_doc = db.collection("teacherJoinRequests").document(request_id).get().to_dict() or {}
-        class_doc = db.collection("classes").document(class_id).get().to_dict() or {}
+        school_doc = admin_db.collection("schools").document(school_id).get().to_dict() or {}
+        request_doc = admin_db.collection("teacherJoinRequests").document(request_id).get().to_dict() or {}
+        class_doc = teacher_db.collection("classes").document(class_id).get().to_dict() or {}
         completed_teacher_id = request_doc.get("completed_teacher_id")
         if school_doc.get("name") != school_name or request_doc.get("status") != "completed":
             RUNNER_DETAIL = " Synthetic verification: school/request completion state mismatch."
@@ -552,6 +569,29 @@ def main() -> int:
                 f"owner_link={class_doc.get('owner_id') == completed_teacher_id}."
             )
             raise RuntimeError("New class did not inherit the approved school and teacher ownership")
+        directory_response = requests.get(
+            f"http://127.0.0.1:{teacher_port}/api/internal/admin/teachers/{completed_teacher_id}", timeout=10)
+        directory_data = directory_response.json()
+        if (directory_response.status_code != 200 or directory_data.get("teacher_id") != completed_teacher_id
+                or directory_data.get("active") is not True
+                or set(directory_data) != {"teacher_id", "uid", "name", "email", "active"}):
+            RUNNER_DETAIL = "Synthetic admin-directory lookup did not return the minimal active-teacher contract."
+            raise RuntimeError("The separated admin API cannot resolve the approved teacher")
+        local_registry_leak = (
+            list(teacher_db.collection("schoolInvites").where("school_id", "==", school_id).limit(1).stream())
+            or teacher_db.collection("teacherJoinRequests").document(request_id).get().exists
+            or teacher_db.collection("teacherJoinRequestEmailIndex").document(
+                hashlib.sha256(teacher_email.casefold().encode("utf-8")).hexdigest()).get().exists
+            or list(teacher_db.collection("schoolSignupRequests").where(
+                "join_request_id", "==", request_id).limit(1).stream())
+        )
+        if local_registry_leak:
+            RUNNER_DETAIL = "Isolation failure: admin registry records appeared in the teacher default database."
+            raise RuntimeError("School registry data leaked into the teacher default database")
+        local_school = teacher_db.collection("schools").document(school_id).get().to_dict() or {}
+        if local_school.get("name") != school_name or "invite_id" in local_school:
+            RUNNER_DETAIL = "Teacher-side school projection is missing or contains registry-only fields."
+            raise RuntimeError("Teacher-side school projection did not meet the minimal-data boundary")
         print(json.dumps({
             "ok": True,
             "scope": "demo Firebase Auth/Firestore emulators + local browser apps only",
@@ -574,10 +614,11 @@ def main() -> int:
         stop_process(admin_api)
         try:
             if emulators_ready:
-                cleanup_synthetic(db, auth_app, admin_uid, admin_id_token,
-                                  teacher_email, school_name, baseline)
+                cleanup_synthetic(admin_db, teacher_db, auth_app, admin_uid, admin_id_token,
+                                  teacher_email, school_name, baseline_admin, baseline_teacher)
         finally:
-            db.close()
+            admin_db.close()
+            teacher_db.close()
             firebase_admin.delete_app(auth_app)
             if previous_auth_emulator is None:
                 os.environ.pop("FIREBASE_AUTH_EMULATOR_HOST", None)

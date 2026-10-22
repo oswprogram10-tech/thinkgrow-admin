@@ -58,12 +58,16 @@ def get_firestore_client():
     if _custom_db is not None:
         return _custom_db
 
-    ensure_firebase_initialized()
+    app = ensure_firebase_initialized()
 
     if settings.firebase_project_id.startswith("demo-"):
         # Explicit anonymous client prevents DefaultCredentialsError
         return firestore.Client(
             project=settings.firebase_project_id,
             credentials=AnonymousCredentials(),
+            database=None if settings.firestore_database_id == "(default)"
+            else settings.firestore_database_id,
         )
-    return firestore.client()
+    if settings.firestore_database_id == "(default)":
+        return firestore.client(app=app)
+    return firestore.client(app=app, database_id=settings.firestore_database_id)

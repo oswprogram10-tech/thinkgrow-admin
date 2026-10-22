@@ -249,6 +249,8 @@ function renderLogin() {
             관리자 로그인
           </button>
         </form>
+        <p><a href="https://schoolclassscorecheck.web.app/email-verification.html" target="_blank" rel="noopener noreferrer">이메일 인증 메일 보내기 / 재전송</a></p>
+        <p>이메일 인증은 관리자 권한 등록 전에도 진행할 수 있습니다. 새 창에서 본인 계정을 확인하며, 관리자 권한은 운영자가 별도로 등록합니다.</p>
       </div>
     </div>
   `;

@@ -163,7 +163,7 @@ def list_invites_for_school(
         db = get_firestore_client()
 
     filters = {"school_id": school_id}
-    q = db.collection(COLLECTION_NAME).where("school_id", "==", school_id).order_by("generation", direction="DESCENDING").order_by("__name__")
+    q = db.collection(COLLECTION_NAME).where("school_id", "==", school_id).order_by("generation", direction="DESCENDING").order_by("__name__", direction="DESCENDING")
     total_count = get_query_count(q)
 
     if cursor:

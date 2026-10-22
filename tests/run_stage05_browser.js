@@ -135,8 +135,21 @@ async function main() {
     stage = 'approved-teacher-email-mismatch-guard';
     await teacherPage.locator('#school-registration-completion-form input[name="email"]').fill(`wrong-${teacherEmail}`);
     await teacherPage.locator('#school-registration-completion-form input[name="password"]').fill('Synthetic-Teacher-Pass-1!');
+    const mismatchResponsePromise = teacherPage.waitForResponse(
+      (response) => response.url().endsWith('/api/essay/register'), { timeout: 12000 });
     await teacherPage.locator('#school-registration-completion-form button[type="submit"]').click();
-    await teacherPage.locator('#school-application-status').getByText('이메일 주소와 일치하지 않습니다').waitFor();
+    const mismatchResponse = await mismatchResponsePromise;
+    const mismatchBody = await mismatchResponse.json().catch(() => ({}));
+    let expectedMessageVisible = true;
+    try {
+      await teacherPage.locator('#school-application-status').getByText('이메일 주소와 일치하지 않습니다')
+        .waitFor({ timeout: 3000 });
+    } catch (_) { expectedMessageVisible = false; }
+    const mismatchMessage = await teacherPage.locator('#school-application-status').innerText().catch(() => '');
+    result.mismatch_guard = { http_status: mismatchResponse.status(), code: mismatchBody.code || null,
+      expected_message_visible: expectedMessageVisible,
+      message: mismatchMessage.slice(0, 140) };
+    assert(mismatchResponse.status() === 409 && result.mismatch_guard.expected_message_visible);
     assert(await teacherPage.locator('#school-registration-completion-form').isVisible());
 
     let registeredTeacherId = null;
