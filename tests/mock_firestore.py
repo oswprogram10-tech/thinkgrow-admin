@@ -201,6 +201,13 @@ class MockTransaction:
     def set(self, doc_ref: MockDocumentReference, data: Dict[str, Any], merge: bool = False) -> None:
         self._staged_writes.append(lambda: doc_ref.set(data, merge=merge))
 
+    def create(self, doc_ref: MockDocumentReference, data: Dict[str, Any]) -> None:
+        def _create() -> None:
+            if doc_ref.id in doc_ref.collection._docs:
+                raise KeyError(f"Document {doc_ref.id} already exists.")
+            doc_ref.set(data)
+        self._staged_writes.append(_create)
+
     def update(self, doc_ref: MockDocumentReference, data: Dict[str, Any]) -> None:
         self._staged_writes.append(lambda: doc_ref.update(data))
 
