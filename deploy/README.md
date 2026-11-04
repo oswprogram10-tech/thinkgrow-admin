@@ -1,5 +1,12 @@
 # 관리자 서비스 배포 준비
 
+## 학교 관리자 지정 연동 (로컬 구현, 미배포)
+
+- 플랫폼 운영자는 학교 관리의 `학교 관리자`에서 별도 이메일로 학교 관리자를 지정하고 권한을 해제한다. 지정·해제에는 `schools.write`, 최근 인증과 CSRF·Origin 검사가 필요하다.
+- 관리자 서비스는 기존 `TEACHER_DIRECTORY_URL`과 서비스 계정 설정으로 교사 API에 OIDC 요청을 보낸다. 교사 API는 기존 `THINKGROW_ADMIN_SERVICE_ACCOUNT_EMAIL`과 `THINKGROW_SERVICE_URL`로 호출자를 확인한다. 반대로 대시보드의 학교 상태 확인은 `THINKGROW_ADMIN_API_URL` 및 관리자 API의 `TEACHER_APP_SERVICE_ACCOUNT_EMAIL`·`ADMIN_SERVICE_AUDIENCE`를 사용한다.
+- 비밀번호 설정 링크는 지정 결과 화면에만 보이고 운영자가 해당 학교 관리자에게 안전하게 전달한다. 감사 기록에는 이메일 해시와 관리자 ID만 남기며 링크는 남기지 않는다. 기존 다른 역할의 계정을 승격하지 않고, 해제된 이메일은 다시 지정할 수 없다.
+- 관리자 API의 학교 상태 조회 경로를 먼저 배포한 뒤 교사 API·Hosting과 관리자 Hosting을 함께 배포해야 한다. 운영 반영 전 서비스 계정·URL·IAM을 확인하고 합성 계정으로 지정·로그인·학교 보관 차단·권한 해제·정리를 검증한다. 이 문서는 운영 배포 완료를 의미하지 않는다.
+
 이 설정은 별도 관리자 Hosting 사이트와 `thinkgrow-admin-api` Cloud Run만 대상으로 한다. 교사 서비스의 기본 Hosting 사이트나 `think-grow-api`에는 배포하지 않는다.
 
 ## 구성 및 현재 운영 반영 상태 (2026-10-22)

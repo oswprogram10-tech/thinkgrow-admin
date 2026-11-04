@@ -12,6 +12,8 @@ import {
   MembershipLinkPreviewRequest,
   MembershipLinkPreviewResponse,
   School,
+  SchoolAdminAssignment,
+  SchoolAdminList,
   SchoolCreateResponse,
   SchoolMemberListResponse,
   SchoolListResponse,
@@ -70,6 +72,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         code: `HTTP_${response.status}`,
         message: `서버 응답 오류 (HTTP ${response.status})`,
       };
+    }
+    if (response.status === 401 && currentCsrfToken && path !== '/api/admin/logout') {
+      currentCsrfToken = '';
+      window.dispatchEvent(new CustomEvent('admin-session-expired', {
+        detail: { message: errData.message || '관리자 로그인 세션이 만료되었습니다. 다시 로그인해 주세요.' },
+      }));
     }
     throw new ApiError(response.status, errData);
   }
@@ -149,6 +157,22 @@ export async function updateSchool(
   return request<School>(`/api/admin/schools/${schoolId}`, {
     method: 'PATCH',
     body: JSON.stringify(data),
+  });
+}
+
+export async function fetchSchoolAdmins(schoolId: string): Promise<SchoolAdminList> {
+  return request<SchoolAdminList>(`/api/admin/schools/${encodeURIComponent(schoolId)}/school-admins`);
+}
+
+export async function assignSchoolAdmin(schoolId: string, data: { name: string; email: string }): Promise<SchoolAdminAssignment> {
+  return request<SchoolAdminAssignment>(`/api/admin/schools/${encodeURIComponent(schoolId)}/school-admins`, {
+    method: 'POST', body: JSON.stringify(data),
+  });
+}
+
+export async function deactivateSchoolAdmin(schoolId: string, adminId: string): Promise<void> {
+  await request(`/api/admin/schools/${encodeURIComponent(schoolId)}/school-admins/${encodeURIComponent(adminId)}/deactivate`, {
+    method: 'POST', body: '{}',
   });
 }
 

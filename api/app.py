@@ -15,6 +15,7 @@ from api.routes import (
     join_requests_routes,
     memberships_routes,
     schools_routes,
+    school_admin_routes,
     teacher_application_routes,
 )
 
@@ -151,6 +152,7 @@ async def handle_generic_exception(request: Request, exc: Exception):
 app.include_router(health_routes.router)
 app.include_router(auth_routes.router)
 app.include_router(schools_routes.router)
+app.include_router(school_admin_routes.router)
 app.include_router(invites_routes.router)
 app.include_router(join_requests_routes.router)
 app.include_router(memberships_routes.router)

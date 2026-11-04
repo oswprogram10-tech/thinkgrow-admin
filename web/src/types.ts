@@ -40,6 +40,27 @@ export interface SchoolCreateResponse {
   school: School;
 }
 
+export interface SchoolAdmin {
+  admin_id: string;
+  name: string;
+  email: string;
+  state: 'active' | 'disabled';
+}
+
+export interface SchoolAdminList {
+  school_id: string;
+  admins: SchoolAdmin[];
+  has_more: boolean;
+}
+
+export interface SchoolAdminAssignment {
+  school_id: string;
+  admin_id: string;
+  state: string;
+  setup_url: string | null;
+  setup_link_status: string;
+}
+
 export interface SchoolListResponse {
   schools: School[];
   total_count: number;

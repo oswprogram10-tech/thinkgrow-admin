@@ -1,5 +1,7 @@
 import {
+  ApiError,
   approveJoinRequest,
+  assignSchoolAdmin,
   commitMembershipLink,
   createSchool,
   fetchAuditEvents,
@@ -8,6 +10,7 @@ import {
   fetchInvitesForSchool,
   fetchJoinRequests,
   fetchSchoolMembers,
+  fetchSchoolAdmins,
   fetchSchools,
   issueInvite,
   logoutAdminSession,
@@ -17,8 +20,10 @@ import {
   revokeJoinRequestApproval,
   rotateInvite,
   updateSchool,
+  deactivateSchoolAdmin,
 } from './api';
-import { loginWithEmailAndPassword, logout } from './auth';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth, loginWithEmailAndPassword, logout } from './auth';
 import {
   AdminProfile,
   AuditEvent,
@@ -27,6 +32,7 @@ import {
   JoinRequest,
   MembershipLinkPreviewResponse,
   School,
+  SchoolAdmin,
   SchoolMember,
 } from './types';
 
@@ -48,6 +54,7 @@ interface AppState {
   loginError: string | null;
   infoMessage: string | null;
   errorMessage: string | null;
+  reauthMessage: string | null;
 
   // Schools state
   schools: School[];
@@ -97,6 +104,7 @@ const state: AppState = {
   loginError: null,
   infoMessage: null,
   errorMessage: null,
+  reauthMessage: null,
 
   schools: [],
   schoolSearch: '',
@@ -134,9 +142,25 @@ const state: AppState = {
 
 const appContainer = document.getElementById('app') as HTMLElement;
 
+function waitForRestoredAdminAuth(): Promise<boolean> {
+  return new Promise((resolve) => {
+    let unsubscribe: (() => void) | null = null;
+    let settled = false;
+    const finish = (hasUser: boolean) => {
+      if (settled) return;
+      settled = true;
+      unsubscribe?.();
+      resolve(hasUser);
+    };
+    unsubscribe = onAuthStateChanged(auth, (user) => finish(!!user), () => finish(false));
+    if (settled) unsubscribe();
+  });
+}
+
 async function init() {
   state.loading = true;
   render();
+  const hadRestoredAuth = waitForRestoredAdminAuth();
 
   try {
     state.health = await fetchHealth();
@@ -151,6 +175,9 @@ async function init() {
     await refreshData();
   } catch (err) {
     state.admin = null;
+    if (await hadRestoredAuth && err instanceof ApiError && err.status === 401) {
+      state.reauthMessage = '관리자 로그인 세션이 만료되었습니다. 다시 로그인해 주세요.';
+    }
   } finally {
     state.loading = false;
     render();
@@ -215,6 +242,44 @@ function render() {
   } else {
     renderDashboard();
   }
+  attachNoticeDialogEvents();
+}
+
+function renderNoticeDialog(): string {
+  const message = state.reauthMessage || state.errorMessage;
+  if (!message) return '';
+  const isReauth = !!state.reauthMessage;
+  return `
+    <dialog id="notice-dialog" class="notice-dialog" aria-labelledby="notice-dialog-title" aria-describedby="notice-dialog-message">
+      <div class="modal-header">
+        <h3 id="notice-dialog-title">${isReauth ? '로그인이 필요합니다' : '확인이 필요합니다'}</h3>
+      </div>
+      <div class="modal-body"><p id="notice-dialog-message">${escapeHtml(message)}</p></div>
+      <div class="modal-footer"><button type="button" id="notice-dialog-close" class="btn btn-primary">${isReauth ? '확인하고 로그인' : '확인'}</button></div>
+    </dialog>
+  `;
+}
+
+function attachNoticeDialogEvents() {
+  const dialog = document.getElementById('notice-dialog') as HTMLDialogElement | null;
+  if (!dialog) return;
+  const closeButton = document.getElementById('notice-dialog-close') as HTMLButtonElement | null;
+  const dismiss = () => {
+    if (dialog.open) dialog.close();
+    state.reauthMessage = null;
+    state.errorMessage = null;
+    render();
+    if (!state.admin) (document.getElementById('email') as HTMLInputElement | null)?.focus();
+  };
+  closeButton?.addEventListener('click', dismiss);
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    dismiss();
+  });
+  if (!dialog.open) {
+    dialog.showModal();
+    closeButton?.focus();
+  }
 }
 
 function renderLogin() {
@@ -253,6 +318,7 @@ function renderLogin() {
         <p>이메일 인증은 관리자 권한 등록 전에도 진행할 수 있습니다. 새 창에서 본인 계정을 확인하며, 관리자 권한은 운영자가 별도로 등록합니다.</p>
       </div>
     </div>
+    ${renderNoticeDialog()}
   `;
 
   const form = document.getElementById('login-form') as HTMLFormElement;
@@ -272,6 +338,8 @@ function renderLogin() {
       const res = await loginWithEmailAndPassword(emailInput.value.trim(), passInput.value);
       state.admin = res.admin;
       state.loginError = null;
+      state.reauthMessage = null;
+      state.errorMessage = null;
       await refreshData();
       render();
     } catch (err: any) {
@@ -300,12 +368,7 @@ function renderDashboard() {
   const safeEmail = escapeHtml(state.admin.email);
   const safeUidPrefix = escapeHtml(state.admin.uid.slice(0, 8));
 
-  const alertHtml = state.errorMessage
-    ? `<div class="alert alert-danger" style="margin-bottom: 20px;">
-        ${escapeHtml(state.errorMessage)}
-        <button class="btn btn-sm btn-secondary" style="margin-left: 10px;" id="clear-err-btn">닫기</button>
-      </div>`
-    : state.infoMessage
+  const alertHtml = state.infoMessage
     ? `<div class="alert alert-info" style="margin-bottom: 20px;">
         ${escapeHtml(state.infoMessage)}
         <button class="btn btn-sm btn-secondary" style="margin-left: 10px;" id="clear-info-btn">닫기</button>
@@ -358,6 +421,7 @@ function renderDashboard() {
     </main>
 
     ${renderModalContent()}
+    ${renderNoticeDialog()}
   `;
 
   attachDashboardEvents();
@@ -447,6 +511,7 @@ function renderSchoolsTab(): string {
           <button class="btn btn-secondary btn-sm btn-edit-school" data-id="${escapeHtml(school.school_id)}">수정</button>
           <button class="btn btn-primary btn-sm btn-school-invites" data-id="${escapeHtml(school.school_id)}">초대 코드</button>
           <button class="btn btn-secondary btn-sm btn-school-members" data-id="${escapeHtml(school.school_id)}">소속 교사</button>
+          ${state.admin?.permissions.includes('schools.write') ? `<button class="btn btn-secondary btn-sm btn-school-admins" data-id="${escapeHtml(school.school_id)}">학교 관리자</button>` : ''}
         </td>
       </tr>
     `;
@@ -697,6 +762,33 @@ function renderAuditTab(): string {
 
 function renderModalContent(): string {
   if (!state.activeModal) return '';
+
+  if (state.activeModal === 'school_admins') {
+    const data: { school: School; admins: SchoolAdmin[]; hasMore: boolean; loading: boolean; busy: boolean; error: string; setupUrl: string } = state.modalData;
+    const rows = data.admins.map((item) => `
+      <li>${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${item.state === 'active' ? '사용 중' : '해제됨'}
+        ${item.state === 'active' && state.admin?.permissions.includes('schools.write')
+          ? `<button type="button" class="btn btn-secondary btn-sm btn-deactivate-school-admin" data-id="${escapeHtml(item.admin_id)}" ${data.busy ? 'disabled' : ''}>권한 해제</button>` : ''}
+      </li>`).join('');
+    return `
+      <div class="modal-backdrop"><div class="modal-dialog">
+        <div class="modal-header"><h3>${escapeHtml(data.school.name)} 학교 관리자</h3><button class="modal-close" id="modal-close-btn" aria-label="닫기">&times;</button></div>
+        <div class="modal-body">
+          <p>학교별 학급 집계만 볼 수 있는 별도 계정입니다. 기존 교사·운영자와 다른 이메일을 사용해 주세요. 로그인 화면은 생각쑥쑥 홈 하단의 ‘학교 관리자 로그인’에서 열 수 있습니다.</p>
+          ${data.error ? `<p role="alert">${escapeHtml(data.error)}</p>` : ''}
+          ${data.loading ? '<p>목록을 불러오는 중입니다.</p>' : `<ul>${rows || '<li>지정된 관리자가 없습니다.</li>'}</ul>`}
+          ${data.hasMore ? '<p>관리자가 100명을 넘어 일부만 표시됩니다.</p>' : ''}
+          ${data.setupUrl ? `<p>비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요. 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>` : ''}
+          ${data.school.status === 'active' && state.admin?.permissions.includes('schools.write') ? `
+            <form id="form-assign-school-admin">
+              <div class="form-group"><label for="school-admin-name">관리자 이름</label><input id="school-admin-name" required maxlength="80"></div>
+              <div class="form-group"><label for="school-admin-email">관리자 이메일</label><input id="school-admin-email" type="email" required maxlength="254"></div>
+              <button type="submit" class="btn btn-primary" ${data.busy ? 'disabled' : ''}>관리자 지정</button>
+            </form>` : ''}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" id="modal-close-bottom-btn">닫기</button></div>
+      </div></div>`;
+  }
 
   if (state.activeModal === 'create_school') {
     return `
@@ -1110,6 +1202,8 @@ function attachDashboardEvents() {
         console.error('Logout error:', err);
       }
       state.admin = null;
+      state.activeModal = null;
+      state.modalData = null;
       render();
     });
   }
@@ -1221,6 +1315,20 @@ function attachDashboardEvents() {
         render();
         await loadSchoolMembers(school.school_id);
       }
+    });
+  });
+
+  document.querySelectorAll('.btn-school-admins').forEach((btn) => {
+    btn.addEventListener('click', async (event) => {
+      const school = state.schools.find(s => s.school_id === (event.currentTarget as HTMLElement).dataset.id);
+      if (!school) return;
+      const data = {school, admins: [] as SchoolAdmin[], hasMore: false, loading: true, busy: false, error: '', setupUrl: ''};
+      state.activeModal = 'school_admins'; state.modalData = data; render();
+      try {
+        const result = await fetchSchoolAdmins(school.school_id);
+        data.admins = result.admins; data.hasMore = result.has_more;
+      } catch (err: any) { data.error = err.message || '학교 관리자 목록을 불러오지 못했습니다.'; }
+      finally { data.loading = false; if (state.modalData === data) render(); }
     });
   });
 
@@ -1348,6 +1456,42 @@ function attachDashboardEvents() {
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
   if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
   if (closeBtmBtn) closeBtmBtn.addEventListener('click', closeModal);
+
+  const schoolAdminForm = document.getElementById('form-assign-school-admin');
+  if (schoolAdminForm) schoolAdminForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = state.modalData;
+    if (!data || data.busy) return;
+    const name = (document.getElementById('school-admin-name') as HTMLInputElement).value.trim();
+    const email = (document.getElementById('school-admin-email') as HTMLInputElement).value.trim();
+    if (!confirm(`${data.school.name}의 학교 관리자로 ${name} (${email})을 지정할까요?`)) return;
+    data.busy = true; data.error = ''; data.setupUrl = ''; render();
+    try {
+      const result = await assignSchoolAdmin(data.school.school_id, {name, email});
+      data.setupUrl = result.setup_url || '';
+      if (!data.setupUrl) data.error = '계정은 지정됐지만 설정 링크를 만들지 못했습니다. 같은 이메일로 다시 지정해 링크를 발급해 주세요.';
+      try {
+        const list = await fetchSchoolAdmins(data.school.school_id);
+        data.admins = list.admins; data.hasMore = list.has_more;
+      } catch { data.error = '계정은 지정됐지만 목록을 새로고침하지 못했습니다. 설정 링크를 먼저 안전하게 보관해 주세요.'; }
+    } catch (err: any) { data.error = err.message || '학교 관리자 지정에 실패했습니다.'; }
+    finally { data.busy = false; if (state.modalData === data) render(); }
+  });
+
+  document.querySelectorAll('.btn-deactivate-school-admin').forEach((button) => {
+    button.addEventListener('click', async (event) => {
+      const data = state.modalData;
+      const adminId = (event.currentTarget as HTMLElement).dataset.id;
+      if (!data || !adminId || data.busy || !confirm('이 학교 관리자의 권한을 해제할까요? 해제한 이메일은 다시 지정할 수 없습니다.')) return;
+      data.busy = true; data.error = ''; data.setupUrl = ''; render();
+      try {
+        await deactivateSchoolAdmin(data.school.school_id, adminId);
+        const result = await fetchSchoolAdmins(data.school.school_id);
+        data.admins = result.admins; data.hasMore = result.has_more;
+      } catch (err: any) { data.error = err.message || '학교 관리자 권한을 해제하지 못했습니다.'; }
+      finally { data.busy = false; if (state.modalData === data) render(); }
+    });
+  });
 
   // School Members Modal events (Stage 4)
   const memberStateFilter = document.getElementById('member-state-filter') as HTMLSelectElement;
@@ -1645,4 +1789,16 @@ function attachDashboardEvents() {
 }
 
 // Start app
+window.addEventListener('admin-session-expired', (event: Event) => {
+  const detail = (event as CustomEvent<{ message?: string }>).detail;
+  state.admin = null;
+  state.loginError = null;
+  state.infoMessage = null;
+  state.errorMessage = null;
+  state.reauthMessage = detail?.message || '관리자 로그인 세션이 만료되었습니다. 다시 로그인해 주세요.';
+  state.activeModal = null;
+  state.modalData = null;
+  render();
+});
+
 document.addEventListener('DOMContentLoaded', init);
