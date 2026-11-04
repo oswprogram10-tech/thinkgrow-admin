@@ -123,6 +123,14 @@ def _expire_request(request_id: str, now_dt: datetime, db) -> bool:
                 if lease is not None and lease > now_dt:
                     return
 
+        # Read the email index before any write: Firestore requires all reads first.
+        email_hash = current.get("email_hash")
+        email_ref = None
+        email_snap = None
+        if email_hash:
+            email_ref = db.collection(EMAIL_INDEX_COLLECTION).document(email_hash)
+            email_snap = email_ref.get(transaction=transaction)
+
         if current.get("capacity_reserved"):
             invite_id = current.get("invite_id")
             if invite_id:
@@ -145,9 +153,10 @@ def _expire_request(request_id: str, now_dt: datetime, db) -> bool:
                                         else "승인 유효기간이 지났습니다.")
         transaction.set(req_ref, updated_req)
 
-        email_hash = current.get("email_hash")
-        if email_hash:
-            transaction.delete(db.collection(EMAIL_INDEX_COLLECTION).document(email_hash))
+        if email_snap and email_snap.exists:
+            email_data = email_snap.to_dict() or {}
+            if email_data.get("active_request_id") == request_id:
+                transaction.delete(email_ref)
 
         record_audit_event(
             admin_uid="system:join-request-expiry",

@@ -163,6 +163,41 @@ def test_expired_approval_releases_reserved_seat(mock_db):
     assert events[0]["after_summary"]["status"] == "expired"
 
 
+def test_expiry_keeps_newer_email_index(mock_db):
+    _seed_invite(mock_db, reserved_uses=1, revision=3)
+    _seed_request(
+        mock_db,
+        "req_expired",
+        "approved",
+        approval_expires_at=NOW - timedelta(hours=1),
+        email="shared@school.kr",
+        revision=2,
+        capacity_reserved=True,
+    )
+    _seed_request(
+        mock_db,
+        "req_newer",
+        "pending",
+        email="shared@school.kr",
+        revision=1,
+    )
+
+    index_before = mock_db.collection("teacherJoinRequestEmailIndex").document(
+        _email_hash("shared@school.kr")
+    ).get().to_dict()
+    assert index_before["active_request_id"] == "req_newer"
+
+    assert expire_stale_requests_for_invite("invite-1", db=mock_db, now=NOW) == 1
+
+    expired = mock_db.collection("teacherJoinRequests").document("req_expired").get().to_dict()
+    assert expired["status"] == "expired"
+    index_after = mock_db.collection("teacherJoinRequestEmailIndex").document(
+        _email_hash("shared@school.kr")
+    ).get()
+    assert index_after.exists
+    assert index_after.to_dict()["active_request_id"] == "req_newer"
+
+
 def test_expired_pending_does_not_touch_capacity(mock_db):
     _seed_invite(mock_db, reserved_uses=0, revision=5)
     _seed_request(
