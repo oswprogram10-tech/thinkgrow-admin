@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from fastapi import HTTPException
@@ -7,10 +8,13 @@ from api.repositories.firestore import run_in_transaction
 from api.repositories.operations import check_and_reserve_operation, complete_operation_in_transaction
 from api.repositories.pagination import apply_cursor, decode_cursor, encode_cursor, get_query_count
 
+logger = logging.getLogger(__name__)
+
 COLLECTION_NAME = "teacherJoinRequests"
 EMAIL_INDEX_COLLECTION = "teacherJoinRequestEmailIndex"
 INVITES_COLLECTION = "schoolInvites"
 SCHOOLS_COLLECTION = "schools"
+SIGNUP_JOBS_COLLECTION = "schoolSignupRequests"
 
 def _now_utc() -> datetime:
     return datetime.now(timezone.utc)
@@ -22,6 +26,143 @@ def _parse_iso(s: str) -> datetime:
     if s.endswith("Z"):
         s = s[:-1] + "+00:00"
     return datetime.fromisoformat(s)
+
+def _expiry_at(value: Any) -> Optional[datetime]:
+    """Parse an optional ISO timestamp; malformed or naive values are ignored."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = _parse_iso(value)
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
+
+def _signup_job_id(request: Dict[str, Any]) -> str:
+    # Import lazily: teacher_applications imports this module for the expiry hook.
+    from api.repositories.teacher_applications import _signup_job_id as build_signup_job_id
+    return build_signup_job_id(request)
+
+def expire_stale_requests_for_invite(
+    invite_id: str,
+    db=None,
+    now: Optional[datetime] = None,
+) -> int:
+    """Release seats held by expired requests that were created with this invite.
+
+    Runs lazily right before capacity is needed, so no scheduler is required.
+    Each candidate is re-read and re-checked in its own transaction; a request
+    that changed in the meantime is skipped.
+    """
+    if db is None:
+        db = get_firestore_client()
+
+    now_dt = now or _now_utc()
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=timezone.utc)
+    now_dt = now_dt.astimezone(timezone.utc)
+
+    candidates: List[str] = []
+    for snapshot in db.collection(COLLECTION_NAME).where("invite_id", "==", invite_id).stream():
+        request = snapshot.to_dict() or {}
+        status = request.get("status")
+        if status == "pending":
+            expires_at = _expiry_at(request.get("request_expires_at"))
+        elif status in ("approved", "completing"):
+            expires_at = _expiry_at(request.get("approval_expires_at"))
+        else:
+            continue
+        if expires_at is None or expires_at > now_dt:
+            continue
+        if status == "completing" and _has_active_signup_lease(db, request, now_dt):
+            continue
+        candidates.append(snapshot.id)
+
+    expired = 0
+    for request_id in candidates:
+        if _expire_request(request_id, now_dt, db):
+            expired += 1
+    return expired
+
+def _signup_job_snapshot(db, request: Dict[str, Any], transaction=None):
+    job_id = _signup_job_id(request)
+    job_ref = db.collection(SIGNUP_JOBS_COLLECTION).document(job_id)
+    return job_ref.get(transaction=transaction)
+
+def _has_active_signup_lease(db, request: Dict[str, Any], now_dt: datetime) -> bool:
+    snapshot = _signup_job_snapshot(db, request)
+    if not snapshot.exists:
+        return False
+    lease = _expiry_at((snapshot.to_dict() or {}).get("processing_until"))
+    return lease is not None and lease > now_dt
+
+def _expire_request(request_id: str, now_dt: datetime, db) -> bool:
+    now_str = now_dt.isoformat()
+    expired = {"done": False}
+
+    def _txn(transaction):
+        req_ref = db.collection(COLLECTION_NAME).document(request_id)
+        req_snap = req_ref.get(transaction=transaction)
+        if not req_snap.exists:
+            return
+        current = req_snap.to_dict() or {}
+        status = current.get("status")
+        if status == "pending":
+            expires_at = _expiry_at(current.get("request_expires_at"))
+        elif status in ("approved", "completing"):
+            expires_at = _expiry_at(current.get("approval_expires_at"))
+        else:
+            return
+        if expires_at is None or expires_at > now_dt:
+            return
+        if status == "completing":
+            job_snap = _signup_job_snapshot(db, current, transaction=transaction)
+            if job_snap.exists:
+                lease = _expiry_at((job_snap.to_dict() or {}).get("processing_until"))
+                if lease is not None and lease > now_dt:
+                    return
+
+        if current.get("capacity_reserved"):
+            invite_id = current.get("invite_id")
+            if invite_id:
+                invite_ref = db.collection(INVITES_COLLECTION).document(invite_id)
+                invite_snap = invite_ref.get(transaction=transaction)
+                if invite_snap.exists:
+                    invite_data = invite_snap.to_dict() or {}
+                    updated_invite = dict(invite_data)
+                    updated_invite["reserved_uses"] = max(0, int(invite_data.get("reserved_uses", 1)) - 1)
+                    updated_invite["revision"] = int(invite_data.get("revision", 0)) + 1
+                    updated_invite["updated_at"] = now_str
+                    transaction.set(invite_ref, updated_invite)
+
+        updated_req = dict(current)
+        updated_req["status"] = "expired"
+        updated_req["capacity_reserved"] = False
+        updated_req["revision"] = int(current.get("revision", 0)) + 1
+        updated_req["updated_at"] = now_str
+        updated_req["public_reason"] = ("신청 유효기간이 지났습니다." if status == "pending"
+                                        else "승인 유효기간이 지났습니다.")
+        transaction.set(req_ref, updated_req)
+
+        email_hash = current.get("email_hash")
+        if email_hash:
+            transaction.delete(db.collection(EMAIL_INDEX_COLLECTION).document(email_hash))
+
+        record_audit_event(
+            admin_uid="system:join-request-expiry",
+            action="join_requests.expire",
+            target_type="join_request",
+            target_id=request_id,
+            before_summary={"status": status, "revision": current.get("revision")},
+            after_summary={"status": "expired", "revision": updated_req["revision"]},
+            result="success",
+            transaction=transaction,
+        )
+        expired["done"] = True
+
+    run_in_transaction(db, _txn)
+    return expired["done"]
 
 def list_join_requests(
     school_id: Optional[str] = None,
@@ -125,6 +266,16 @@ def approve_join_request(
     if db is None:
         db = get_firestore_client()
 
+    # Release seats from expired requests before the capacity check below.
+    try:
+        request_snap = db.collection(COLLECTION_NAME).document(request_id).get()
+        if request_snap.exists:
+            invite_id_to_clean = (request_snap.to_dict() or {}).get("invite_id")
+            if invite_id_to_clean:
+                expire_stale_requests_for_invite(invite_id_to_clean, db=db)
+    except Exception:
+        logger.warning("Failed to expire stale join requests before approving %s", request_id)
+
     payload_data = {
         "request_id": request_id,
         "expected_revision": expected_revision,
@@ -142,6 +293,13 @@ def approve_join_request(
             raise HTTPException(status_code=404, detail="Teacher join request not found")
 
         current_req = req_snap.to_dict()
+        if current_req.get("status") == "expired":
+            # Lazy cleanup may have expired this request just before the
+            # transaction started; report expiry rather than a revision race.
+            raise HTTPException(
+                status_code=409,
+                detail="Teacher join request has expired. Cannot approve expired request."
+            )
         if current_req["revision"] != expected_revision:
             raise HTTPException(
                 status_code=409,

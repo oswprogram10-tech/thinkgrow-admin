@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
@@ -11,6 +12,7 @@ from fastapi import HTTPException
 from api.firebase_init import get_firestore_client
 from api.repositories.audit import record_audit_event
 from api.repositories.firestore import run_in_transaction
+from api.repositories.join_requests import expire_stale_requests_for_invite
 
 INVITES = "schoolInvites"
 SCHOOLS = "schools"
@@ -20,6 +22,8 @@ MEMBERSHIPS = "schoolMemberships"
 REQUEST_TTL = timedelta(days=7)
 COMPLETION_LEASE = timedelta(minutes=10)
 SIGNUP_JOBS = "schoolSignupRequests"
+
+logger = logging.getLogger(__name__)
 
 
 def _now() -> datetime:
@@ -92,6 +96,11 @@ def create_teacher_application(invite_code: str, name: str, email: str, db=None)
     if db is None:
         db = get_firestore_client()
     invite_id, token_hash = _parse_invite_code(invite_code)
+    # Release seats held by expired requests before checking invite capacity.
+    try:
+        expire_stale_requests_for_invite(invite_id, db=db)
+    except Exception:
+        logger.warning("Failed to expire stale join requests before creating an application for invite %s", invite_id)
     request_id = "req_" + secrets.token_urlsafe(18)
     applicant_key = secrets.token_urlsafe(32)
     email = email.strip().casefold()
