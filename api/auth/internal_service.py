@@ -4,9 +4,18 @@ from fastapi import HTTPException, Request
 from api.config import settings
 
 
+def _is_loopback(host_str: str) -> bool:
+    if not host_str:
+        return False
+    host = host_str.split(":")[0].strip()
+    return host in ("127.0.0.1", "localhost")
+
+
 def require_teacher_application_service(request: Request) -> None:
-    # Stage-5 tests run only against demo Firebase and loopback emulators.
-    if settings.app_env == "test":
+    # Only bypass inside the isolated demo project with a loopback emulator.
+    if (settings.app_env == "test"
+            and settings.firebase_project_id.startswith("demo-")
+            and _is_loopback(settings.firestore_emulator_host)):
         return
 
     if not settings.teacher_app_service_account_email or not settings.admin_service_audience:
