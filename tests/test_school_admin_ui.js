@@ -74,6 +74,10 @@ async function main() {
   if (!existsSync(edge)) throw new Error(`Microsoft Edge not found: ${edge}`);
 
   const calls = [];
+  // List requests answer after a short delay so overlap between them is visible.
+  const listPaths = new Set(['/api/admin/schools', '/api/admin/schools/synthetic-school/invites', '/api/admin/join-requests']);
+  let listInFlight = 0;
+  let listMaxInFlight = 0;
   let assigned = false;
   let disabled = false;
 
@@ -99,6 +103,12 @@ async function main() {
         csrf_token: 'synthetic-csrf',
       });
       return;
+    }
+    if (listPaths.has(pathname)) {
+      listInFlight += 1;
+      listMaxInFlight = Math.max(listMaxInFlight, listInFlight);
+      await sleep(150);
+      listInFlight -= 1;
     }
     if (pathname === '/api/admin/schools') {
       sendJson(response, 200, { schools: [school], total_count: 1, page_size: 20 });
@@ -209,8 +219,15 @@ async function main() {
     await waitFor('document.readyState === "complete"');
     await waitFor('!!document.querySelector(".tab-nav")');
 
-    await evaluate(`document.querySelector('[data-tab="schools"]').click()`);
-    await waitFor('!!document.getElementById("school-search-input")');
+    assert(listMaxInFlight >= 2, `list requests should load in parallel (max in flight ${listMaxInFlight})`);
+
+    // The tab switch draws the view right away instead of after the refresh.
+    const switchedAtOnce = await evaluate(`(() => {
+      document.querySelector('[data-tab="schools"]').click();
+      return !!document.getElementById('school-search-input');
+    })()`);
+    assert.equal(switchedAtOnce, true, 'schools tab renders synchronously on click');
+    await waitFor('!document.body.classList.contains("is-busy")');
     await evaluate(`(() => {
       const button = [...document.querySelectorAll('button')]
         .find(node => node.textContent.trim() === '학교 관리자');

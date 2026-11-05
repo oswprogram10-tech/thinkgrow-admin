@@ -14,7 +14,12 @@ from api.models.errors import (
 )
 from api.auth.firebase_auth import get_firebase_user_record
 from api.auth.security import constant_time_compare, derive_csrf_token, hash_token, is_origin_allowed
-from api.repositories.admin_sessions import get_admin_session, revoke_admin_session, update_last_seen
+from api.repositories.admin_sessions import (
+    get_admin_session,
+    last_seen_is_stale,
+    revoke_admin_session,
+    update_last_seen,
+)
 from api.repositories.admin_users import get_admin_user
 
 def get_current_admin(request: Request) -> AdminProfile:
@@ -103,8 +108,10 @@ def get_current_admin(request: Request) -> AdminProfile:
         if not constant_time_compare(hash_token(csrf_token), expected_csrf_hash):
             raise CsrfInvalidException("제출된 CSRF 토큰 해시가 세션과 일치하지 않습니다.")
 
-    # Update last seen timestamp
-    update_last_seen(session_hash)
+    # Update last seen timestamp at most once a minute; a write on every
+    # request added a Firestore round trip to each click.
+    if last_seen_is_stale(session_data.get("last_seen_at")):
+        update_last_seen(session_hash)
 
     # Attach session metadata to request state
     request.state.session_hash = session_hash

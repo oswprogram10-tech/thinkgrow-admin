@@ -44,7 +44,24 @@ export class ApiError extends Error {
   }
 }
 
+// Requests in flight, so the page can show that a click is being handled.
+let pendingRequests = 0;
+
+function setPendingRequests(next: number) {
+  pendingRequests = Math.max(0, next);
+  window.dispatchEvent(new CustomEvent('admin-requests-pending', { detail: { count: pendingRequests } }));
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  setPendingRequests(pendingRequests + 1);
+  try {
+    return await sendRequest<T>(path, options);
+  } finally {
+    setPendingRequests(pendingRequests - 1);
+  }
+}
+
+async function sendRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   headers.set('Accept', 'application/json');
 

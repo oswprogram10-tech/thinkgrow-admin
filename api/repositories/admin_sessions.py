@@ -59,6 +59,23 @@ def revoke_admin_session(session_hash: str) -> bool:
     })
     return True
 
+LAST_SEEN_WRITE_INTERVAL_SECONDS = 60
+
+
+def last_seen_is_stale(last_seen_at: Optional[str], now: Optional[datetime] = None) -> bool:
+    """True when last_seen_at is missing, unreadable or older than the write interval."""
+    if not last_seen_at:
+        return True
+    try:
+        seen = datetime.fromisoformat(str(last_seen_at).replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    if seen.tzinfo is None:
+        seen = seen.replace(tzinfo=timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    return (current - seen).total_seconds() >= LAST_SEEN_WRITE_INTERVAL_SECONDS
+
+
 def update_last_seen(session_hash: str) -> None:
     """Updates last_seen_at timestamp on session activity."""
     try:
