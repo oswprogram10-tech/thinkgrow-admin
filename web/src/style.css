@@ -778,6 +778,8 @@ body {
 }
 
 .notice-dialog {
+  /* The global margin reset removes the UA auto margin that centers a modal dialog. */
+  margin: auto;
   width: min(480px, calc(100% - 32px));
   max-width: 480px;
   max-height: min(80vh, 520px);
