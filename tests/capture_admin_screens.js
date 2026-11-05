@@ -1,17 +1,24 @@
 'use strict';
 
 // Capture synthetic operator-console screenshots in light and dark themes.
-// Playwright only; every response is intercepted and contains synthetic data.
-const { chromium } = require('playwright');
-const fs = require('node:fs');
-const path = require('node:path');
+// Playwright is not a dependency of this repository, so this script drives the
+// installed Microsoft Edge over the DevTools protocol (the same fallback the
+// platform repository uses). A tiny local HTTP server serves web/dist and
+// answers every API call with synthetic data; no production service or data is
+// touched.
+const { spawn } = require('node:child_process');
+const { createServer } = require('node:http');
+const { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join, resolve, basename, dirname, extname } = require('node:path');
 
-const root = path.resolve(__dirname, '..');
-const dist = path.join(root, 'web', 'dist');
-const out = path.join(root, 'docs', 'ui-screens', 'UI-ADM-01');
-const base = 'https://synthetic.invalid';
+const root = resolve(__dirname, '..');
+const dist = join(root, 'web', 'dist');
+const out = join(root, 'docs', 'ui-screens', 'UI-ADM-01');
 const screens = ['login', 'home', 'schools', 'invites', 'join-requests', 'audit', 'modal-school-admins'];
 const widths = [1280, 390];
+const edge = join(process.env['ProgramFiles(x86)'] || 'C:/Program Files (x86)',
+  'Microsoft/Edge/Application/msedge.exe');
 
 const school = {
   school_id: 'synthetic-school', name: '합성초등학교', region: '서울특별시',
@@ -46,118 +53,255 @@ const auditEvents = [
     result: 'success', after_summary: { generation: 3 } },
 ];
 
-function json(route, data, status = 200) {
-  return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
-}
+const contentTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
 
-function serveStatic(route, pathname) {
-  const target = pathname === '/' ? path.join(dist, 'index.html') : path.join(dist, 'assets', path.basename(pathname));
-  if (!fs.existsSync(target)) return route.abort();
-  const type = pathname.endsWith('.js') ? 'application/javascript'
-    : pathname.endsWith('.css') ? 'text/css' : 'text/html';
-  return route.fulfill({ status: 200, contentType: type, body: fs.readFileSync(target) });
-}
+const sleep = ms => new Promise(done => setTimeout(done, ms));
 
-async function preparePage(context, screen) {
-  const page = await context.newPage();
-  const login = screen === 'login';
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.hostname !== 'synthetic.invalid') return route.abort();
-    const p = url.pathname;
-    if (p === '/' || p.startsWith('/assets/')) return serveStatic(route, p);
-    if (p === '/api/health') {
-      return json(route, { status: 'ok', app_env: 'test', firebase_project_id: 'demo-test', cookie_secure: false });
-    }
-    if (p === '/api/admin/session') {
-      if (login) return json(route, { detail: 'not signed in' }, 401);
-      return json(route, { admin: {
-        uid: 'synthetic-operator-uid', email: 'operator@example.invalid',
-        permissions: ['schools.read', 'schools.write'],
-      }, csrf_token: 'synthetic-csrf' });
-    }
-    if (p === '/api/admin/schools') {
-      return json(route, { schools: [school], total_count: 1, page_size: 20 });
-    }
-    if (p === `/api/admin/schools/${school.school_id}/invites`) {
-      return json(route, { invites });
-    }
-    if (p === '/api/admin/join-requests') {
-      return json(route, { requests: joinRequests, pending_count: 1 });
-    }
-    if (p === '/api/admin/audit-events') {
-      return json(route, { events: auditEvents });
-    }
-    if (p === `/api/admin/schools/${school.school_id}/school-admins`) {
-      return json(route, { school_id: school.school_id, has_more: false, admins: [{
-        admin_id: 'synthetic-admin', name: '합성 관리자',
-        email: 'person@example.invalid', state: 'active',
-      }] });
-    }
-    return route.abort();
+function json(response, status, data) {
+  const body = Buffer.from(JSON.stringify(data));
+  response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
   });
-  await page.goto(`${base}/`);
-  return page;
+  response.end(body);
 }
 
-async function openScreen(page, screen) {
-  if (screen === 'login') {
-    await page.locator('#login-form').waitFor();
+function serveStatic(response, pathname) {
+  const file = pathname === '/'
+    ? join(dist, 'index.html')
+    : join(dist, 'assets', basename(pathname));
+  if (!existsSync(file)) {
+    response.writeHead(404);
+    response.end();
     return;
   }
-  await page.locator('.tab-nav').waitFor();
-  if (screen === 'home') {
-    await page.locator('.card-grid').waitFor();
-  } else if (screen === 'schools') {
-    await page.locator('[data-tab="schools"]').click();
-    await page.locator('#school-search-input').waitFor();
-  } else if (screen === 'invites') {
-    await page.locator('[data-tab="invites"]').click();
-    await page.locator('#invite-school-select').waitFor();
-  } else if (screen === 'join-requests') {
-    await page.locator('[data-tab="join_requests"]').click();
-    await page.locator('#req-status-select').waitFor();
-  } else if (screen === 'audit') {
-    await page.locator('[data-tab="audit"]').click();
-    await page.locator('#audit-action-select').waitFor();
-  } else if (screen === 'modal-school-admins') {
-    await page.locator('[data-tab="schools"]').click();
-    await page.getByRole('button', { name: '학교 관리자', exact: true }).click();
-    await page.locator('.modal-dialog').waitFor();
-  }
-  await page.waitForTimeout(150);
+  const body = readFileSync(file);
+  response.writeHead(200, {
+    'Content-Type': contentTypes[extname(file)] || 'application/octet-stream',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
+  });
+  response.end(body);
+}
+
+function createMockServer(state) {
+  return createServer((request, response) => {
+    const url = new URL(request.url || '/', 'http://127.0.0.1');
+    const pathname = url.pathname;
+    if (pathname === '/' || pathname.startsWith('/assets/')) {
+      serveStatic(response, pathname);
+      return;
+    }
+    if (pathname === '/favicon.ico') {
+      response.writeHead(204);
+      response.end();
+      return;
+    }
+    if (pathname === '/api/health') {
+      json(response, 200, { status: 'ok', app_env: 'test', firebase_project_id: 'demo-test', cookie_secure: false });
+      return;
+    }
+    if (pathname === '/api/admin/session') {
+      if (state.loginMode) {
+        json(response, 401, { detail: 'not signed in' });
+        return;
+      }
+      json(response, 200, {
+        admin: {
+          uid: 'synthetic-operator-uid', email: 'operator@example.invalid',
+          permissions: ['schools.read', 'schools.write'],
+        },
+        csrf_token: 'synthetic-csrf',
+      });
+      return;
+    }
+    if (pathname === '/api/admin/schools') {
+      json(response, 200, { schools: [school], total_count: 1, page_size: 20 });
+      return;
+    }
+    if (pathname === `/api/admin/schools/${school.school_id}/invites`) {
+      json(response, 200, { invites });
+      return;
+    }
+    if (pathname === '/api/admin/join-requests') {
+      json(response, 200, { requests: joinRequests, pending_count: 1 });
+      return;
+    }
+    if (pathname === '/api/admin/audit-events') {
+      json(response, 200, { events: auditEvents });
+      return;
+    }
+    if (pathname === `/api/admin/schools/${school.school_id}/school-admins`) {
+      json(response, 200, {
+        school_id: school.school_id, has_more: false, admins: [{
+          admin_id: 'synthetic-admin', name: '합성 관리자',
+          email: 'person@example.invalid', state: 'active',
+        }],
+      });
+      return;
+    }
+    json(response, 404, { detail: 'not found' });
+  });
 }
 
 async function main() {
-  fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  if (!existsSync(join(dist, 'index.html'))) {
+    throw new Error(`Missing build: ${join(dist, 'index.html')} (run npm run build in web/ first)`);
+  }
+  if (!existsSync(edge)) throw new Error(`Microsoft Edge not found: ${edge}`);
+  mkdirSync(out, { recursive: true });
+
+  const state = { loginMode: false };
+  const server = createMockServer(state);
+  await new Promise((ready, fail) => {
+    server.once('error', fail);
+    server.listen(0, '127.0.0.1', ready);
   });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const profile = mkdtempSync(join(tmpdir(), 'thinkgrow-admin-capture-'));
+  let browser;
+  let socket;
+  const pending = new Map();
+  let sequence = 0;
+  const captured = [];
+
+  const send = (method, params = {}) => new Promise((done, fail) => {
+    pending.set(++sequence, { done, fail });
+    socket.send(JSON.stringify({ id: sequence, method, params }));
+  });
+  const evaluate = async expression => {
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  };
+  const waitFor = async (expression, limit = 300) => {
+    for (let attempt = 0; attempt < limit; attempt++) {
+      if (await evaluate(expression)) return true;
+      await sleep(100);
+    }
+    throw new Error('Timed out waiting for ' + expression + ' :: '
+      + await evaluate('JSON.stringify({path: location.pathname, text: (document.getElementById("app")?.textContent || "").slice(0, 240)})'));
+  };
+  const clickTab = async name => {
+    await evaluate(`(() => {
+      const tab = document.querySelector('[data-tab=${JSON.stringify(name)}]');
+      if (!tab) throw new Error('Missing tab: ' + ${JSON.stringify(name)});
+      tab.click();
+    })()`);
+  };
+
+  async function openScreen(name) {
+    if (name === 'login') {
+      await waitFor('!!document.getElementById("login-form")');
+      return;
+    }
+    await waitFor('!!document.querySelector(".tab-nav")');
+    if (name === 'home') {
+      await waitFor('!!document.querySelector(".card-grid")');
+    } else if (name === 'schools') {
+      await clickTab('schools');
+      await waitFor('!!document.getElementById("school-search-input")');
+    } else if (name === 'invites') {
+      await clickTab('invites');
+      await waitFor('!!document.getElementById("invite-school-select")');
+    } else if (name === 'join-requests') {
+      await clickTab('join_requests');
+      await waitFor('!!document.getElementById("req-status-select")');
+    } else if (name === 'audit') {
+      await clickTab('audit');
+      await waitFor('!!document.getElementById("audit-action-select")');
+    } else if (name === 'modal-school-admins') {
+      await clickTab('schools');
+      await waitFor('!!document.getElementById("school-search-input")');
+      await evaluate(`(() => {
+        const button = [...document.querySelectorAll('button')]
+          .find(node => node.textContent.trim() === '학교 관리자');
+        if (!button) throw new Error('Missing school admin button');
+        button.click();
+      })()`);
+      await waitFor('!!document.querySelector(".modal-dialog")');
+    } else {
+      throw new Error('Unknown screen: ' + name);
+    }
+    await sleep(400);
+  }
+
   try {
-    for (const screen of screens) {
-      for (const theme of ['light', 'dark']) {
-        for (const width of widths) {
-          const height = width === 390 ? 844 : 900;
-          const context = await browser.newContext({
-            viewport: { width, height }, locale: 'ko-KR', timezoneId: 'Asia/Seoul',
-            isMobile: width === 390, hasTouch: width === 390,
-          });
-          await context.addInitScript(value => {
-            try { localStorage.setItem('thinkgrow-theme', value); } catch (error) { /* keep light */ }
-          }, theme);
-          const page = await preparePage(context, screen);
-          await openScreen(page, screen);
-          const file = path.join(out, `${screen}-${theme}-${width}.png`);
-          await page.screenshot({ path: file, fullPage: true });
+    browser = spawn(edge, ['--headless', '--disable-extensions', '--disable-gpu', '--no-first-run',
+      '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'],
+    { windowsHide: true, stdio: 'ignore' });
+    for (let attempt = 0; !existsSync(join(profile, 'DevToolsActivePort')); attempt++) {
+      if (attempt > 120) throw new Error('Browser did not start');
+      await sleep(100);
+    }
+    const debugPort = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+    const tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
+    const tab = tabs.find(item => item.type === 'page' && item.url === 'about:blank');
+    socket = new WebSocket(tab.webSocketDebuggerUrl);
+    await new Promise(ready => socket.addEventListener('open', ready, { once: true }));
+    socket.addEventListener('message', event => {
+      const message = JSON.parse(event.data);
+      if (!message.id) return;
+      const call = pending.get(message.id);
+      pending.delete(message.id);
+      message.error ? call.fail(message.error) : call.done(message.result);
+    });
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Network.enable');
+    // The operator console loads the Firebase SDK; keep every external call
+    // blocked so the run never reaches a live project.
+    await send('Network.setBlockedURLs', { urls: ['https://*', 'wss://*'] });
+
+    for (const name of screens) {
+      state.loginMode = name === 'login';
+      for (const width of widths) {
+        const height = width === 390 ? 844 : 900;
+        await send('Emulation.setDeviceMetricsOverride', {
+          width, height, deviceScaleFactor: 1, mobile: width < 700,
+        });
+        for (const theme of ['light', 'dark']) {
+          await send('Page.navigate', { url: `${base}/` });
+          await waitFor('document.readyState === "complete"');
+          await evaluate(`localStorage.setItem('thinkgrow-theme', ${JSON.stringify(theme)})`);
+          await send('Page.reload', { ignoreCache: true });
+          await waitFor('document.readyState === "complete"');
+          await openScreen(name);
+          const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+          const file = join(out, `${name}-${theme}-${width}.png`);
+          writeFileSync(file, Buffer.from(shot.data, 'base64'));
+          captured.push(file);
           console.log(file);
-          await context.close();
         }
       }
     }
   } finally {
-    await browser.close();
+    if (socket?.readyState === 1) {
+      await send('Browser.close').catch(() => {});
+      await sleep(300);
+    }
+    if (browser && browser.exitCode === null) browser.kill();
+    await new Promise(done => server.close(done));
+    if (resolve(dirname(profile)) === resolve(tmpdir()) && basename(profile).startsWith('thinkgrow-admin-capture-')) {
+      for (let attempt = 0; attempt < 10; attempt++) {
+        try { rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(200); }
+      }
+    }
   }
+  console.log(`Captured ${captured.length} screenshots in ${out}`);
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

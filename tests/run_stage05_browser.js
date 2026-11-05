@@ -69,7 +69,7 @@ async function main() {
     await adminPage.getByRole('heading', { name: '생각쑥쑥 관리자 콘솔' }).waitFor();
 
     stage = 'school-open-tab';
-    await adminPage.getByRole('button', { name: '학교 관리' }).click();
+    await adminPage.getByRole('tab', { name: '학교 관리', exact: true }).click();
     stage = 'school-open-create-modal';
     await adminPage.locator('#btn-open-create-school').click();
     stage = 'school-fill-form';
@@ -84,7 +84,7 @@ async function main() {
     assert(result.school_id.length >= 16);
 
     stage = 'invite-open-tab';
-    await adminPage.getByRole('button', { name: '초대 코드 관리' }).click();
+    await adminPage.getByRole('tab', { name: '초대 코드 관리', exact: true }).click();
     stage = 'invite-select-school';
     await adminPage.locator('#invite-school-select').selectOption(result.school_id);
     stage = 'invite-open-form';
@@ -115,7 +115,7 @@ async function main() {
     assert(await teacherPage.locator('#school-registration-completion-form').isHidden());
 
     stage = 'administrator-approval';
-    await adminPage.getByRole('button', { name: '가입 요청함' }).click();
+    await adminPage.getByRole('tab', { name: '가입 요청함', exact: true }).click();
     const requestRow = adminPage.locator('tr').filter({ hasText: teacherEmail });
     await requestRow.waitFor();
     await requestRow.locator('.btn-review-request').click();
