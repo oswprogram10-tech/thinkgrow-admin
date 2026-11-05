@@ -780,7 +780,7 @@ function renderModalContent(): string {
   if (state.activeModal === 'school_admins') {
     const data: { school: School; admins: SchoolAdmin[]; hasMore: boolean; loading: boolean; busy: boolean; error: string; setupUrl: string } = state.modalData;
     const rows = data.admins.map((item) => `
-      <li>${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${item.state === 'active' ? '사용 중' : '해제됨'}
+      <li><span class="school-admin-who">${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${item.state === 'active' ? '사용 중' : '해제됨'}</span>
         ${item.state === 'active' && state.admin?.permissions.includes('schools.write')
           ? `<button type="button" class="btn btn-secondary btn-sm btn-deactivate-school-admin" data-id="${escapeHtml(item.admin_id)}" ${data.busy ? 'disabled' : ''}>권한 해제</button>` : ''}
       </li>`).join('');
@@ -790,7 +790,7 @@ function renderModalContent(): string {
         <div class="modal-body">
           <p>학교별 학급 집계만 볼 수 있는 별도 계정입니다. 기존 교사·운영자와 다른 이메일을 사용해 주세요. 로그인 화면은 생각쑥쑥 홈 하단의 ‘학교 관리자 로그인’에서 열 수 있습니다.</p>
           ${data.error ? `<p role="alert">${escapeHtml(data.error)}</p>` : ''}
-          ${data.loading ? '<p>목록을 불러오는 중입니다.</p>' : `<ul>${rows || '<li>지정된 관리자가 없습니다.</li>'}</ul>`}
+          ${data.loading ? '<p>목록을 불러오는 중입니다.</p>' : `<ul class="school-admin-list">${rows || '<li>지정된 관리자가 없습니다.</li>'}</ul>`}
           ${data.hasMore ? '<p>관리자가 100명을 넘어 일부만 표시됩니다.</p>' : ''}
           ${data.setupUrl ? `<p>비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요. 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>` : ''}
           ${data.school.status === 'active' && state.admin?.permissions.includes('schools.write') ? `
