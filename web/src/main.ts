@@ -24,6 +24,7 @@ import {
 } from './api';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
+import { bindThemeToggle, themeToggleHtml } from './theme';
 import {
   AdminProfile,
   AuditEvent,
@@ -141,6 +142,9 @@ const state: AppState = {
 };
 
 const appContainer = document.getElementById('app') as HTMLElement;
+
+let closeActiveModal: (() => void) | null = null;
+let modalKeyListenerAttached = false;
 
 function waitForRestoredAdminAuth(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -294,32 +298,40 @@ function renderLogin() {
     : '';
 
   appContainer.innerHTML = `
-    <div class="auth-container">
-      <div class="auth-card">
-        <div class="auth-header">
-          <h1>생각쑥쑥 관리자 로그인 ${envBadge}</h1>
-          <p>학교 및 가입 초대 코드 관리 전용 시스템 (2단계)</p>
+    <div class="auth-shell">
+      <div class="auth-topbar">
+        <span class="auth-brand">생각쑥쑥 관리자</span>
+        ${themeToggleHtml()}
+      </div>
+      <div class="auth-container">
+        <div class="auth-card">
+          <div class="auth-header">
+            <h1>생각쑥쑥 관리자 로그인 ${envBadge}</h1>
+            <p>학교 및 가입 초대 코드 관리 전용 시스템 (2단계)</p>
+          </div>
+          ${alertHtml}
+          <form id="login-form" class="auth-form">
+            <div class="form-group">
+              <label for="email">관리자 이메일</label>
+              <input type="email" id="email" required placeholder="admin@thinkgrow.app" autofocus autocomplete="username" />
+            </div>
+            <div class="form-group">
+              <label for="password">비밀번호</label>
+              <input type="password" id="password" required placeholder="비밀번호를 입력하세요" autocomplete="current-password" />
+            </div>
+            <button type="submit" id="submit-btn" class="btn btn-primary">
+              관리자 로그인
+            </button>
+          </form>
+          <p><a href="https://schoolclassscorecheck.web.app/email-verification.html" target="_blank" rel="noopener noreferrer">이메일 인증 메일 보내기 / 재전송</a></p>
+          <p>이메일 인증은 관리자 권한 등록 전에도 진행할 수 있습니다. 새 창에서 본인 계정을 확인하며, 관리자 권한은 운영자가 별도로 등록합니다.</p>
         </div>
-        ${alertHtml}
-        <form id="login-form" class="auth-form">
-          <div class="form-group">
-            <label for="email">관리자 이메일</label>
-            <input type="email" id="email" required placeholder="admin@thinkgrow.app" autofocus autocomplete="username" />
-          </div>
-          <div class="form-group">
-            <label for="password">비밀번호</label>
-            <input type="password" id="password" required placeholder="비밀번호를 입력하세요" autocomplete="current-password" />
-          </div>
-          <button type="submit" id="submit-btn" class="btn btn-primary">
-            관리자 로그인
-          </button>
-        </form>
-        <p><a href="https://schoolclassscorecheck.web.app/email-verification.html" target="_blank" rel="noopener noreferrer">이메일 인증 메일 보내기 / 재전송</a></p>
-        <p>이메일 인증은 관리자 권한 등록 전에도 진행할 수 있습니다. 새 창에서 본인 계정을 확인하며, 관리자 권한은 운영자가 별도로 등록합니다.</p>
       </div>
     </div>
     ${renderNoticeDialog()}
   `;
+
+  bindThemeToggle();
 
   const form = document.getElementById('login-form') as HTMLFormElement;
   const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
@@ -391,31 +403,32 @@ function renderDashboard() {
           <div class="user-email">${safeEmail}</div>
           <div class="user-role">UID: ${safeUidPrefix}...</div>
         </div>
+        ${themeToggleHtml()}
         <button id="logout-btn" class="btn btn-secondary">로그아웃</button>
       </div>
     </header>
 
     <main class="dashboard-main">
       ${alertHtml}
-      <nav class="tab-nav">
-        <button class="tab-btn ${state.activeTab === 'home' ? 'active' : ''}" data-tab="home">
+      <nav class="tab-nav" role="tablist" aria-label="관리자 화면">
+        <button class="tab-btn ${state.activeTab === 'home' ? 'active' : ''}" data-tab="home" role="tab" aria-selected="${state.activeTab === 'home'}">
           관리 홈
         </button>
-        <button class="tab-btn ${state.activeTab === 'schools' ? 'active' : ''}" data-tab="schools">
+        <button class="tab-btn ${state.activeTab === 'schools' ? 'active' : ''}" data-tab="schools" role="tab" aria-selected="${state.activeTab === 'schools'}">
           학교 관리
         </button>
-        <button class="tab-btn ${state.activeTab === 'invites' ? 'active' : ''}" data-tab="invites">
+        <button class="tab-btn ${state.activeTab === 'invites' ? 'active' : ''}" data-tab="invites" role="tab" aria-selected="${state.activeTab === 'invites'}">
           초대 코드 관리
         </button>
-        <button class="tab-btn ${state.activeTab === 'join_requests' ? 'active' : ''}" data-tab="join_requests">
+        <button class="tab-btn ${state.activeTab === 'join_requests' ? 'active' : ''}" data-tab="join_requests" role="tab" aria-selected="${state.activeTab === 'join_requests'}">
           가입 요청함 ${pendingBadge}
         </button>
-        <button class="tab-btn ${state.activeTab === 'audit' ? 'active' : ''}" data-tab="audit">
+        <button class="tab-btn ${state.activeTab === 'audit' ? 'active' : ''}" data-tab="audit" role="tab" aria-selected="${state.activeTab === 'audit'}">
           감사 이력
         </button>
       </nav>
 
-      <div id="tab-content">
+      <div id="tab-content" role="tabpanel">
         ${renderTabContent()}
       </div>
     </main>
@@ -425,6 +438,7 @@ function renderDashboard() {
   `;
 
   attachDashboardEvents();
+  bindThemeToggle();
 }
 
 function renderTabContent(): string {
@@ -463,7 +477,7 @@ function renderHomeTab(): string {
 
       <div class="card">
         <h3>가입 심사 현황</h3>
-        <p style="font-size: 1.8rem; font-weight: 700; color: ${state.pendingRequestsCount > 0 ? '#ef4444' : '#10b981'}; margin: 10px 0;">
+        <p style="font-size: 1.8rem; font-weight: 700; color: ${state.pendingRequestsCount > 0 ? 'var(--tg-danger)' : 'var(--tg-accent-text)'}; margin: 10px 0;">
           ${state.pendingRequestsCount} <span style="font-size: 1rem; font-weight: normal; color: var(--text-muted);">건 대기 중</span>
         </p>
         <button class="btn btn-primary btn-sm" id="btn-go-requests">가입 요청함 바로가기</button>
@@ -471,7 +485,7 @@ function renderHomeTab(): string {
 
       <div class="card">
         <h3>등록된 학교</h3>
-        <p style="font-size: 1.8rem; font-weight: 700; color: var(--primary); margin: 10px 0;">
+        <p style="font-size: 1.8rem; font-weight: 700; color: var(--tg-accent-text); margin: 10px 0;">
           ${state.schools.length} <span style="font-size: 1rem; font-weight: normal; color: var(--text-muted);">개 학교</span>
         </p>
         <button class="btn btn-secondary btn-sm" id="btn-go-schools">학교 목록 보기</button>
@@ -766,17 +780,17 @@ function renderModalContent(): string {
   if (state.activeModal === 'school_admins') {
     const data: { school: School; admins: SchoolAdmin[]; hasMore: boolean; loading: boolean; busy: boolean; error: string; setupUrl: string } = state.modalData;
     const rows = data.admins.map((item) => `
-      <li>${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${item.state === 'active' ? '사용 중' : '해제됨'}
+      <li><span class="school-admin-who">${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${item.state === 'active' ? '사용 중' : '해제됨'}</span>
         ${item.state === 'active' && state.admin?.permissions.includes('schools.write')
           ? `<button type="button" class="btn btn-secondary btn-sm btn-deactivate-school-admin" data-id="${escapeHtml(item.admin_id)}" ${data.busy ? 'disabled' : ''}>권한 해제</button>` : ''}
       </li>`).join('');
     return `
-      <div class="modal-backdrop"><div class="modal-dialog">
-        <div class="modal-header"><h3>${escapeHtml(data.school.name)} 학교 관리자</h3><button class="modal-close" id="modal-close-btn" aria-label="닫기">&times;</button></div>
+      <div class="modal-backdrop"><div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header"><h3 id="modal-title">${escapeHtml(data.school.name)} 학교 관리자</h3><button class="modal-close" id="modal-close-btn" aria-label="닫기">&times;</button></div>
         <div class="modal-body">
           <p>학교별 학급 집계만 볼 수 있는 별도 계정입니다. 기존 교사·운영자와 다른 이메일을 사용해 주세요. 로그인 화면은 생각쑥쑥 홈 하단의 ‘학교 관리자 로그인’에서 열 수 있습니다.</p>
           ${data.error ? `<p role="alert">${escapeHtml(data.error)}</p>` : ''}
-          ${data.loading ? '<p>목록을 불러오는 중입니다.</p>' : `<ul>${rows || '<li>지정된 관리자가 없습니다.</li>'}</ul>`}
+          ${data.loading ? '<p>목록을 불러오는 중입니다.</p>' : `<ul class="school-admin-list">${rows || '<li>지정된 관리자가 없습니다.</li>'}</ul>`}
           ${data.hasMore ? '<p>관리자가 100명을 넘어 일부만 표시됩니다.</p>' : ''}
           ${data.setupUrl ? `<p>비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요. 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>` : ''}
           ${data.school.status === 'active' && state.admin?.permissions.includes('schools.write') ? `
@@ -793,9 +807,9 @@ function renderModalContent(): string {
   if (state.activeModal === 'create_school') {
     return `
       <div class="modal-backdrop">
-        <div class="modal-dialog">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
           <div class="modal-header">
-            <h3>새 학교 등록</h3>
+            <h3 id="modal-title">새 학교 등록</h3>
             <button class="modal-close" id="modal-close-btn">&times;</button>
           </div>
           <form id="form-create-school">
@@ -827,9 +841,9 @@ function renderModalContent(): string {
     const s: School = state.modalData;
     return `
       <div class="modal-backdrop">
-        <div class="modal-dialog">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
           <div class="modal-header">
-            <h3>학교 정보 수정</h3>
+            <h3 id="modal-title">학교 정보 수정</h3>
             <button class="modal-close" id="modal-close-btn">&times;</button>
           </div>
           <form id="form-edit-school">
@@ -873,9 +887,9 @@ function renderModalContent(): string {
     const s = state.schools.find((x) => x.school_id === state.selectedSchoolId);
     return `
       <div class="modal-backdrop">
-        <div class="modal-dialog">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
           <div class="modal-header">
-            <h3>초대 코드 발급: ${escapeHtml(s?.name)}</h3>
+            <h3 id="modal-title">초대 코드 발급: ${escapeHtml(s?.name)}</h3>
             <button class="modal-close" id="modal-close-btn">&times;</button>
           </div>
           <form id="form-issue-invite">
@@ -910,14 +924,14 @@ function renderModalContent(): string {
     const inv: Invite = state.modalData;
     return `
       <div class="modal-backdrop">
-        <div class="modal-dialog">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
           <div class="modal-header">
-            <h3>초대 코드 회전 (재발급)</h3>
+            <h3 id="modal-title">초대 코드 회전 (재발급)</h3>
             <button class="modal-close" id="modal-close-btn">&times;</button>
           </div>
           <form id="form-rotate-invite">
             <div class="modal-body">
-              <p style="font-size: 0.875rem; color: #b45309; background: #fffbeb; padding: 10px; border-radius: 4px;">
+              <p style="font-size: 0.875rem; color: var(--tg-warning); background: var(--tg-warning-soft); padding: 10px; border-radius: var(--tg-radius-sm);">
                 ⚠️ 제${inv.generation}세대 초대 코드가 즉시 폐기(revoked)되며, 동일 학교에 대한 제${inv.generation + 1}세대 새 코드가 발급됩니다. 기존 코드로 이미 가입 완료된 교사 계정은 안전하게 유지됩니다.
               </p>
               <div class="form-group">
@@ -950,13 +964,13 @@ function renderModalContent(): string {
 
     return `
       <div class="modal-backdrop">
-        <div class="modal-dialog">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
           <div class="modal-header">
-            <h3>교사 가입 신청 심사</h3>
+            <h3 id="modal-title">교사 가입 신청 심사</h3>
             <button class="modal-close" id="modal-close-btn">&times;</button>
           </div>
           <div class="modal-body">
-            <div style="background: #f8fafc; padding: 14px; border-radius: var(--radius); font-size: 0.875rem; display: flex; flex-direction: column; gap: 6px;">
+            <div style="background: var(--tg-surface-2); padding: 14px; border-radius: var(--radius); font-size: 0.875rem; display: flex; flex-direction: column; gap: 6px;">
               <div>신청자 이름: <strong>${escapeHtml(req.name)}</strong></div>
               <div>신청자 이메일: <strong>${escapeHtml(req.email)}</strong></div>
               <div>신청 대상 학교: <strong>${escapeHtml(req.school_name || req.school_id)}</strong></div>
@@ -983,7 +997,7 @@ function renderModalContent(): string {
               <hr style="border: none; border-top: 1px solid var(--border); margin: 16px 0;" />
 
               <div>
-                <h4 style="font-size: 0.95rem; font-weight: 700; color: #b91c1c; margin-bottom: 8px;">2. 신청 반려</h4>
+                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--tg-danger); margin-bottom: 8px;">2. 신청 반려</h4>
                 <div class="form-group">
                   <label for="reject-public-reason">신청자 공개 사유 (선택, 교사에게 표시됨)</label>
                   <input type="text" id="reject-public-reason" placeholder="예: 소속 학교 재직 증명 불일치" maxlength="500" />
@@ -999,9 +1013,9 @@ function renderModalContent(): string {
             ` : ''}
 
             ${isApproved ? `
-              <div style="margin-top: 10px; background: #fef2f2; padding: 14px; border-radius: var(--radius); border: 1px solid #fecaca;">
-                <h4 style="font-size: 0.95rem; font-weight: 700; color: #b91c1c; margin-bottom: 6px;">승인 취소 (예약 정원 해제)</h4>
-                <p style="font-size: 0.85rem; color: #7f1d1d; margin-bottom: 12px;">
+              <div style="margin-top: 10px; background: var(--tg-danger-soft); padding: 14px; border-radius: var(--radius); border: 1px solid var(--danger-border);">
+                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--tg-danger); margin-bottom: 6px;">승인 취소 (예약 정원 해제)</h4>
+                <p style="font-size: 0.85rem; color: var(--tg-danger); margin-bottom: 12px;">
                   아직 가입을 완료하지 않은 승인 상태를 취소합니다. 배정되었던 1석의 예약 정원이 즉시 회수되어 다른 신청자에게 제공될 수 있습니다.
                 </p>
                 <button class="btn btn-danger" id="btn-do-revoke-app">
@@ -1058,10 +1072,10 @@ function renderSchoolMembersModal(): string {
 
   return `
     <div class="modal-backdrop">
-      <div class="modal-dialog" style="max-width: 820px;">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="max-width: 820px;">
         <div class="modal-header">
           <div>
-            <h3>[${escapeHtml(school.name)}] 소속 교사 명부 및 기존 계정 연결</h3>
+            <h3 id="modal-title">[${escapeHtml(school.name)}] 소속 교사 명부 및 기존 계정 연결</h3>
             <small style="color: var(--text-muted); font-family: monospace;">학교 ID: ${escapeHtml(school.school_id)}</small>
           </div>
           <button class="modal-close" id="modal-close-btn">&times;</button>
@@ -1110,7 +1124,7 @@ function renderSchoolMembersModal(): string {
           <hr style="border: none; border-top: 1px solid var(--border); margin: 8px 0;" />
 
           <!-- Section 2: Link Existing Teacher (Stage 4) -->
-          <div style="background: #f8fafc; padding: 16px; border-radius: var(--radius); border: 1px solid var(--border);">
+          <div style="background: var(--tg-surface-2); padding: 16px; border-radius: var(--radius); border: 1px solid var(--border);">
             <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">기존 교사 계정 소속 연결 (4단계 호환)</h4>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
               기존 교사는 재가입이나 비밀번호 재설정 없이 본인 확인된 식별자(Teacher ID)로 본 학교에 연결할 수 있습니다.
@@ -1132,9 +1146,9 @@ function renderSchoolMembersModal(): string {
             </div>
 
             ${preview ? `
-              <div style="background: #ffffff; border: 1px solid #93c5fd; border-radius: var(--radius); padding: 14px; margin-top: 10px;">
+              <div style="background: var(--tg-surface); border: 1px solid var(--tg-line-strong); border-radius: var(--radius); padding: 14px; margin-top: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                  <strong style="color: var(--primary); font-size: 0.95rem;">미리보기 검증 완료</strong>
+                  <strong style="color: var(--tg-accent-text); font-size: 0.95rem;">미리보기 검증 완료</strong>
                   <small style="color: var(--text-muted);">만료 예정: ${escapeHtml(preview.expires_at.slice(11, 19))} (15분 유효)</small>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.875rem; margin-bottom: 12px;">
@@ -1145,7 +1159,7 @@ function renderSchoolMembersModal(): string {
                   <div>연결 학교: <strong>${escapeHtml(preview.school_name)}</strong> (<code>${escapeHtml(preview.school_id)}</code>)</div>
                   <div>예상 소속 버전: <code>rev ${preview.expected_revision + 1}</code></div>
                 </div>
-                <div style="background: #eff6ff; padding: 10px; border-radius: 4px; font-size: 0.8rem; color: #1e40af; margin-bottom: 12px;">
+                <div style="background: var(--tg-accent-soft); padding: 10px; border-radius: var(--tg-radius-sm); font-size: 0.8rem; color: var(--tg-accent-text); margin-bottom: 12px;">
                   ℹ️ 확정 시 <code>schoolMemberships</code> 컬렉션에 공인 소속 문서가 즉시 활성화되며 감사 로그에 기록됩니다. 교사 계정의 비밀번호와 기존 학급 자료는 일체 변경되지 않습니다.
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 8px;">
@@ -1456,6 +1470,26 @@ function attachDashboardEvents() {
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
   if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
   if (closeBtmBtn) closeBtmBtn.addEventListener('click', closeModal);
+
+  closeActiveModal = closeModal;
+  if (!modalKeyListenerAttached) {
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state.activeModal && closeActiveModal) {
+        event.preventDefault();
+        closeActiveModal();
+      }
+    });
+    modalKeyListenerAttached = true;
+  }
+
+  if (state.activeModal) {
+    const dialog = document.querySelector<HTMLElement>('.modal-dialog');
+    if (dialog && !dialog.contains(document.activeElement)) {
+      const firstField = dialog.querySelector<HTMLElement>(
+        'input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+      (firstField || dialog.querySelector<HTMLElement>('.modal-close'))?.focus();
+    }
+  }
 
   const schoolAdminForm = document.getElementById('form-assign-school-admin');
   if (schoolAdminForm) schoolAdminForm.addEventListener('submit', async (event) => {

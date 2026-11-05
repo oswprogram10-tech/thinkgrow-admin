@@ -1,68 +1,255 @@
 'use strict';
 
-// Exercises the built operator UI using only intercepted synthetic responses.
-const {chromium} = require('playwright');
+// Exercises the built operator UI using only synthetic responses.
+// Playwright is not a dependency of this repository, so the flow is driven
+// through the installed Microsoft Edge over the DevTools protocol. A local
+// server serves web/dist and answers the API calls with made-up data.
+const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { createServer } = require('node:http');
+const { existsSync, mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join, resolve, basename, dirname, extname } = require('node:path');
+
+const root = resolve(__dirname, '..');
+const dist = join(root, 'web', 'dist');
+const edge = join(process.env['ProgramFiles(x86)'] || 'C:/Program Files (x86)',
+  'Microsoft/Edge/Application/msedge.exe');
+
+const school = { school_id: 'synthetic-school', name: '합성 학교', region: '합성 지역',
+  status: 'active', revision: 1, created_at: '2026-01-01', updated_at: '2026-01-01' };
+
+const contentTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
+
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+function sendJson(response, status, data) {
+  const body = Buffer.from(JSON.stringify(data));
+  response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
+  });
+  response.end(body);
+}
+
+function serveStatic(response, pathname) {
+  const file = pathname === '/'
+    ? join(dist, 'index.html')
+    : join(dist, 'assets', basename(pathname));
+  if (!existsSync(file)) {
+    response.writeHead(404);
+    response.end();
+    return;
+  }
+  const body = readFileSync(file);
+  response.writeHead(200, {
+    'Content-Type': contentTypes[extname(file)] || 'application/octet-stream',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
+  });
+  response.end(body);
+}
+
+function readBody(request) {
+  return new Promise(done => {
+    const chunks = [];
+    request.on('data', chunk => chunks.push(chunk));
+    request.on('end', () => done(Buffer.concat(chunks).toString('utf8')));
+  });
+}
 
 async function main() {
-  const browser = await chromium.launch({headless: true,
-    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe'});
-  const page = await browser.newPage();
-  const calls = [], errors = [];
-  let assigned = false, disabled = false;
-  const school = {school_id: 'synthetic-school', name: '합성 학교', region: '합성 지역',
-    status: 'active', revision: 1, created_at: '2026-01-01', updated_at: '2026-01-01'};
-  const dist = path.join(__dirname, '..', 'web', 'dist');
-  page.on('dialog', dialog => dialog.accept());
-  page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', async route => {
-    const req = route.request(), url = new URL(req.url());
-    if (url.hostname !== 'synthetic.invalid') return route.abort();
-    const p = url.pathname;
-    if (p === '/' || p.startsWith('/assets/')) {
-      const target = p === '/' ? path.join(dist, 'index.html') : path.join(dist, 'assets', path.basename(p));
-      const type = p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : 'text/html';
-      return route.fulfill({status: 200, contentType: type, body: fs.readFileSync(target)});
+  if (!existsSync(join(dist, 'index.html'))) {
+    throw new Error(`Missing build: ${join(dist, 'index.html')} (run npm run build in web/ first)`);
+  }
+  if (!existsSync(edge)) throw new Error(`Microsoft Edge not found: ${edge}`);
+
+  const calls = [];
+  let assigned = false;
+  let disabled = false;
+
+  const server = createServer(async (request, response) => {
+    const url = new URL(request.url || '/', 'http://127.0.0.1');
+    const pathname = url.pathname;
+    if (pathname === '/' || pathname.startsWith('/assets/')) {
+      serveStatic(response, pathname);
+      return;
     }
-    let data;
-    if (p === '/api/health') data = {status: 'ok', app_env: 'test', firebase_project_id: 'demo-test', cookie_secure: false};
-    else if (p === '/api/admin/session') data = {admin: {uid: 'synthetic', email: 'operator@example.invalid', permissions: ['schools.read','schools.write']}, csrf_token: 'synthetic-csrf'};
-    else if (p === '/api/admin/schools') data = {schools: [school], total_count: 1, page_size: 20};
-    else if (p === '/api/admin/schools/synthetic-school/invites') data = {invites: []};
-    else if (p === '/api/admin/join-requests') data = {requests: [], pending_count: 0};
-    else if (p === '/api/admin/schools/synthetic-school/school-admins' && req.method() === 'GET') {
-      data = {school_id: school.school_id, has_more: false, admins: assigned ? [{admin_id: 'synthetic-admin', name: '합성 관리자', email: 'person@example.invalid', state: disabled ? 'disabled' : 'active'}] : []};
-    } else if (p === '/api/admin/schools/synthetic-school/school-admins' && req.method() === 'POST') {
-      calls.push({path: p, body: req.postDataJSON(), csrf: req.headers()['x-csrf-token']});
+    if (pathname === '/favicon.ico') {
+      response.writeHead(204);
+      response.end();
+      return;
+    }
+    if (pathname === '/api/health') {
+      sendJson(response, 200, { status: 'ok', app_env: 'test', firebase_project_id: 'demo-test', cookie_secure: false });
+      return;
+    }
+    if (pathname === '/api/admin/session') {
+      sendJson(response, 200, {
+        admin: { uid: 'synthetic', email: 'operator@example.invalid', permissions: ['schools.read', 'schools.write'] },
+        csrf_token: 'synthetic-csrf',
+      });
+      return;
+    }
+    if (pathname === '/api/admin/schools') {
+      sendJson(response, 200, { schools: [school], total_count: 1, page_size: 20 });
+      return;
+    }
+    if (pathname === '/api/admin/schools/synthetic-school/invites') {
+      sendJson(response, 200, { invites: [] });
+      return;
+    }
+    if (pathname === '/api/admin/join-requests') {
+      sendJson(response, 200, { requests: [], pending_count: 0 });
+      return;
+    }
+    if (pathname === '/api/admin/schools/synthetic-school/school-admins' && request.method === 'GET') {
+      sendJson(response, 200, {
+        school_id: school.school_id,
+        has_more: false,
+        admins: assigned ? [{ admin_id: 'synthetic-admin', name: '합성 관리자',
+          email: 'person@example.invalid', state: disabled ? 'disabled' : 'active' }] : [],
+      });
+      return;
+    }
+    if (pathname === '/api/admin/schools/synthetic-school/school-admins' && request.method === 'POST') {
+      const body = JSON.parse(await readBody(request) || '{}');
+      calls.push({ path: pathname, body, csrf: request.headers['x-csrf-token'] });
       assigned = true;
-      data = {school_id: school.school_id, admin_id: 'synthetic-admin', state: 'active', setup_url: 'https://example.invalid/setup-secret', setup_link_status: 'ready'};
-    } else if (p === '/api/admin/schools/synthetic-school/school-admins/synthetic-admin/deactivate') {
-      calls.push({path: p, csrf: req.headers()['x-csrf-token']});
-      disabled = true; data = {school_id: school.school_id, admin_id: 'synthetic-admin', state: 'disabled'};
-    } else return route.abort();
-    return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(data)});
+      sendJson(response, 200, {
+        school_id: school.school_id, admin_id: 'synthetic-admin', state: 'active',
+        setup_url: 'https://example.invalid/setup-secret', setup_link_status: 'ready',
+      });
+      return;
+    }
+    if (pathname === '/api/admin/schools/synthetic-school/school-admins/synthetic-admin/deactivate') {
+      await readBody(request);
+      calls.push({ path: pathname, csrf: request.headers['x-csrf-token'] });
+      disabled = true;
+      sendJson(response, 200, { school_id: school.school_id, admin_id: 'synthetic-admin', state: 'disabled' });
+      return;
+    }
+    sendJson(response, 404, { detail: 'not found' });
   });
+  await new Promise((ready, fail) => {
+    server.once('error', fail);
+    server.listen(0, '127.0.0.1', ready);
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const profile = mkdtempSync(join(tmpdir(), 'thinkgrow-admin-ui-test-'));
+  let browser;
+  let socket;
+  const pending = new Map();
+  const errors = [];
+  let sequence = 0;
+
+  const send = (method, params = {}) => new Promise((done, fail) => {
+    pending.set(++sequence, { done, fail });
+    socket.send(JSON.stringify({ id: sequence, method, params }));
+  });
+  const evaluate = async expression => {
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  };
+  const waitFor = async (expression, limit = 300) => {
+    for (let attempt = 0; attempt < limit; attempt++) {
+      if (await evaluate(expression)) return true;
+      await sleep(100);
+    }
+    throw new Error('Timed out waiting for ' + expression + ' :: '
+      + await evaluate('JSON.stringify({text: (document.body?.textContent || "").slice(0, 400)})'));
+  };
+
   try {
-    await page.goto('https://synthetic.invalid/');
-    await page.getByRole('button', {name: '학교 관리', exact: true}).click();
-    await page.getByRole('button', {name: '학교 관리자', exact: true}).click();
-    await page.getByText('지정된 관리자가 없습니다.').waitFor();
-    await page.locator('#school-admin-name').fill('합성 관리자');
-    await page.locator('#school-admin-email').fill('person@example.invalid');
-    await page.getByRole('button', {name: '관리자 지정'}).click();
-    await page.locator('#school-admin-setup-url').waitFor();
-    assert.equal(await page.locator('#school-admin-setup-url').inputValue(), 'https://example.invalid/setup-secret');
-    await page.getByRole('button', {name: '권한 해제'}).click();
-    await page.getByText('합성 관리자 · person@example.invalid · 해제됨', {exact: false}).waitFor();
+    browser = spawn(edge, ['--headless', '--disable-extensions', '--disable-gpu', '--no-first-run',
+      '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'],
+    { windowsHide: true, stdio: 'ignore' });
+    for (let attempt = 0; !existsSync(join(profile, 'DevToolsActivePort')); attempt++) {
+      if (attempt > 120) throw new Error('Browser did not start');
+      await sleep(100);
+    }
+    const debugPort = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+    const tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
+    const tab = tabs.find(item => item.type === 'page' && item.url === 'about:blank');
+    socket = new WebSocket(tab.webSocketDebuggerUrl);
+    await new Promise(ready => socket.addEventListener('open', ready, { once: true }));
+    socket.addEventListener('message', event => {
+      const message = JSON.parse(event.data);
+      if (message.method === 'Page.javascriptDialogOpening') {
+        send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
+        return;
+      }
+      if (message.method === 'Runtime.exceptionThrown') {
+        errors.push(message.params.exceptionDetails?.exception?.description
+          || message.params.exceptionDetails?.text || 'script error');
+        return;
+      }
+      if (!message.id) return;
+      const call = pending.get(message.id);
+      pending.delete(message.id);
+      message.error ? call.fail(message.error) : call.done(message.result);
+    });
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Network.enable');
+    await send('Network.setBlockedURLs', { urls: ['https://*', 'wss://*'] });
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false });
+
+    await send('Page.navigate', { url: `${base}/` });
+    await waitFor('document.readyState === "complete"');
+    await waitFor('!!document.querySelector(".tab-nav")');
+
+    await evaluate(`document.querySelector('[data-tab="schools"]').click()`);
+    await waitFor('!!document.getElementById("school-search-input")');
+    await evaluate(`(() => {
+      const button = [...document.querySelectorAll('button')]
+        .find(node => node.textContent.trim() === '학교 관리자');
+      if (!button) throw new Error('Missing school admin button');
+      button.click();
+    })()`);
+    await waitFor('!!document.querySelector(".modal-dialog")');
+    await waitFor('document.body.textContent.includes("지정된 관리자가 없습니다.")');
+
+    await evaluate(`(() => {
+      document.getElementById('school-admin-name').value = '합성 관리자';
+      document.getElementById('school-admin-email').value = 'person@example.invalid';
+      document.querySelector('#form-assign-school-admin button[type="submit"]').click();
+    })()`);
+    await waitFor('!!document.getElementById("school-admin-setup-url")');
+    const setupUrl = await evaluate('document.getElementById("school-admin-setup-url").value');
+    assert.equal(setupUrl, 'https://example.invalid/setup-secret');
+
+    await evaluate(`document.querySelector('.btn-deactivate-school-admin').click()`);
+    await waitFor('document.body.textContent.includes("합성 관리자 · person@example.invalid · 해제됨")');
     assert.equal(calls.length, 2);
     assert(calls.every(call => call.csrf === 'synthetic-csrf'));
-    assert.deepEqual(calls[0].body, {name: '합성 관리자', email: 'person@example.invalid'});
-    assert.equal(await page.locator('#school-admin-setup-url').count(), 0);
+    assert.deepEqual(calls[0].body, { name: '합성 관리자', email: 'person@example.invalid' });
+    assert.equal(await evaluate('!!document.getElementById("school-admin-setup-url")'), false);
     assert.deepEqual(errors, []);
     console.log('Synthetic operator browser flow passed.');
-  } finally { await browser.close(); }
+  } finally {
+    if (socket?.readyState === 1) {
+      await send('Browser.close').catch(() => {});
+      await sleep(300);
+    }
+    if (browser && browser.exitCode === null) browser.kill();
+    await new Promise(done => server.close(done));
+    if (resolve(dirname(profile)) === resolve(tmpdir()) && basename(profile).startsWith('thinkgrow-admin-ui-test-')) {
+      for (let attempt = 0; attempt < 10; attempt++) {
+        try { rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(200); }
+      }
+    }
+  }
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

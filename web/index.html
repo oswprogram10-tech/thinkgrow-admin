@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>생각쑥쑥 학교·초대 코드 관리자</title>
+    <script>
+      (function () {
+        var theme = 'light';
+        try {
+          if (localStorage.getItem('thinkgrow-theme') === 'dark') theme = 'dark';
+        } catch (error) {
+          theme = 'light';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
