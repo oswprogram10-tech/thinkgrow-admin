@@ -46,7 +46,7 @@ async function main() {
   });
   try {
     await page.goto('https://synthetic.invalid/');
-    await page.getByRole('button', {name: '학교 관리', exact: true}).click();
+    await page.getByRole('tab', {name: '학교 관리', exact: true}).click();
     await page.getByRole('button', {name: '학교 관리자', exact: true}).click();
     await page.getByText('지정된 관리자가 없습니다.').waitFor();
     await page.locator('#school-admin-name').fill('합성 관리자');
