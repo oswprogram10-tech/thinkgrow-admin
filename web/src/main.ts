@@ -14,6 +14,7 @@ import {
   fetchSchools,
   issueInvite,
   logoutAdminSession,
+  pingServer,
   previewMembershipLink,
   rejectJoinRequest,
   revokeInvite,
@@ -21,7 +22,9 @@ import {
   rotateInvite,
   updateSchool,
   deactivateSchoolAdmin,
+  touchAdminSession,
 } from './api';
+import { createSessionActivity } from './session-activity';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
 import { bindThemeToggle, themeToggleHtml } from './theme';
@@ -254,8 +257,39 @@ async function showTab(tab: AppState['activeTab']) {
 }
 
 let busyTimer: number | undefined;
+const IDLE_LOGOUT_MESSAGE = '15분 동안 조작이 없어 자동으로 로그아웃했습니다. 다시 로그인해 주세요.';
+
+// While logged in: log out after 15 minutes without input, and ping the
+// server every few minutes so a click after a long pause skips a cold start.
+const sessionActivity = createSessionActivity({
+  pingServer,
+  touchServer: touchAdminSession,
+  onIdle: async () => {
+    try {
+      await logoutAdminSession();
+      await logout();
+    } catch (err) {
+      console.error('Idle logout error:', err);
+    }
+    state.admin = null;
+    state.loginError = null;
+    state.infoMessage = null;
+    state.errorMessage = null;
+    state.reauthMessage = IDLE_LOGOUT_MESSAGE;
+    state.activeModal = null;
+    state.modalData = null;
+    render();
+  },
+});
+
+function syncSessionActivity() {
+  if (state.admin && !sessionActivity.running()) sessionActivity.start();
+  else if (!state.admin && sessionActivity.running()) sessionActivity.stop();
+}
+
 window.addEventListener('admin-requests-pending', (event: Event) => {
   const count = (event as CustomEvent<{ count: number }>).detail.count;
+  if (count > 0) sessionActivity.noteServerRequest();
   window.clearTimeout(busyTimer);
   if (count > 0) {
     // Short requests finish before the bar would flash.
@@ -266,6 +300,7 @@ window.addEventListener('admin-requests-pending', (event: Event) => {
 });
 
 function render() {
+  syncSessionActivity();
   if (state.loading) {
     appContainer.innerHTML = `
       <div class="loading-screen">

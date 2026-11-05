@@ -106,6 +106,24 @@ export async function fetchHealth(): Promise<HealthResponse> {
   return request<HealthResponse>('/api/health');
 }
 
+// Background calls below skip the pending counter so they never show the busy bar.
+
+// Keeps the API server warm while someone is logged in. /api/health needs no
+// session, so it never counts as operator activity on the server.
+export async function pingServer(): Promise<void> {
+  try {
+    await fetch('/api/health', { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' });
+  } catch {
+    // A missed ping only means the next click may be slower.
+  }
+}
+
+// Tells the server the operator is still working (typing in a form, reading a
+// list) when no other request has gone out for a while.
+export async function touchAdminSession(): Promise<void> {
+  await sendRequest<SessionResponse>('/api/admin/session', { method: 'GET' });
+}
+
 export async function createAdminSession(idToken: string): Promise<SessionResponse> {
   const data = await request<SessionResponse>('/api/admin/session', {
     method: 'POST',

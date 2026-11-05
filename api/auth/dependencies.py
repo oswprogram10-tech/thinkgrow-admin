@@ -16,6 +16,7 @@ from api.auth.firebase_auth import get_firebase_user_record
 from api.auth.security import constant_time_compare, derive_csrf_token, hash_token, is_origin_allowed
 from api.repositories.admin_sessions import (
     get_admin_session,
+    idle_seconds,
     last_seen_is_stale,
     revoke_admin_session,
     update_last_seen,
@@ -60,6 +61,14 @@ def get_current_admin(request: Request) -> AdminProfile:
             raise SessionExpiredException()
     except ValueError:
         raise SessionExpiredException()
+
+    # Idle timeout: no operator request for session_idle_timeout_seconds.
+    # last_seen_at is written at most once a minute, so this can end a session
+    # up to a minute early; the unauthenticated keep-warm ping never touches it.
+    idle = idle_seconds(session_data.get("last_seen_at"))
+    if idle is not None and idle >= settings.session_idle_timeout_seconds:
+        revoke_admin_session(session_hash)
+        raise SessionExpiredException("15분 동안 조작이 없어 자동으로 로그아웃되었습니다. 다시 로그인해 주세요.")
 
     uid = session_data.get("uid")
     if not uid:

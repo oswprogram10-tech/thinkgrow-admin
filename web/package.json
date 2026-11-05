@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node test-ui-escape.mjs"
+    "test": "node test-ui-escape.mjs && node test-session-activity.mjs"
   },
   "dependencies": {
     "firebase": "^10.14.0"

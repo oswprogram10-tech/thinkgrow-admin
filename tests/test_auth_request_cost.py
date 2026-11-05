@@ -109,3 +109,45 @@ def test_stale_session_writes_last_seen(monkeypatch):
     writes = _wire_dependency(monkeypatch, (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat())
     dependencies.get_current_admin(_request())
     assert len(writes) == 1
+
+
+def test_idle_seconds_reads_iso_and_rejects_garbage():
+    now = datetime(2026, 11, 6, 3, 0, 0, tzinfo=timezone.utc)
+    assert admin_sessions.idle_seconds(None, now) is None
+    assert admin_sessions.idle_seconds("not-a-date", now) is None
+    assert admin_sessions.idle_seconds("2026-11-06T02:45:00Z", now) == 900
+    assert admin_sessions.idle_seconds("2026-11-06T02:59:00", now) == 60
+
+
+def test_session_idle_past_timeout_is_revoked_and_rejected(monkeypatch):
+    timeout = dependencies.settings.session_idle_timeout_seconds
+    assert timeout == 900
+    writes = _wire_dependency(
+        monkeypatch, (datetime.now(timezone.utc) - timedelta(seconds=timeout + 5)).isoformat()
+    )
+    revoked = []
+    monkeypatch.setattr(dependencies, "revoke_admin_session", lambda h: revoked.append(h))
+    with pytest.raises(dependencies.SessionExpiredException) as exc:
+        dependencies.get_current_admin(_request())
+    assert exc.value.code == "SESSION_EXPIRED"
+    assert "15분" in exc.value.message
+    assert revoked == [dependencies.hash_token("raw-session-token")]
+    assert writes == [], "an idle-expired session must not refresh last_seen"
+
+
+def test_session_just_under_idle_timeout_stays_valid(monkeypatch):
+    timeout = dependencies.settings.session_idle_timeout_seconds
+    writes = _wire_dependency(
+        monkeypatch, (datetime.now(timezone.utc) - timedelta(seconds=timeout - 30)).isoformat()
+    )
+    monkeypatch.setattr(dependencies, "revoke_admin_session", lambda h: pytest.fail("must not revoke"))
+    assert dependencies.get_current_admin(_request()).uid == "admin-1"
+    assert len(writes) == 1
+
+
+def test_default_absolute_session_cap_is_eight_hours():
+    from api.config import Settings
+    defaults = Settings({})
+    assert defaults.session_max_age_seconds == 28800
+    assert defaults.session_idle_timeout_seconds == 900
+    assert Settings({"SESSION_IDLE_TIMEOUT_SECONDS": "60"}).session_idle_timeout_seconds == 60

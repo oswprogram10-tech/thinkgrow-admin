@@ -241,7 +241,7 @@ flowchart LR
 
 Firebase Hosting이 Cloud Run으로 전달하는 특별한 쿠키 이름은 `__session`이다. 관리자도 이 이름을 사용하되 **서로 다른 사이트의 호스트 전용 쿠키**로 발급하고 `Domain`을 설정하지 않는다. `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`를 적용한다. 임의 쿠키 이름을 쓰면 Hosting을 통한 인증이 끊길 수 있다. [Hosting 쿠키 전달](https://firebase.google.com/docs/hosting/manage-cache#using_cookies)
 
-관리자 세션은 별도 `adminSessions` 기록과 `purpose: admin`을 확인한다. 따라서 같은 프로젝트에서 발급된 교사 세션을 관리자 서버에 수동 전달해도 관리자 세션으로 인정하지 않는다. 권고 세션 길이는 1시간이고 코드 발급·폐기·기존 소속 연결은 최근 로그인 여부를 추가 확인한다. [Firebase 서버 세션](https://firebase.google.com/docs/auth/admin/manage-cookies)
+관리자 세션은 별도 `adminSessions` 기록과 `purpose: admin`을 확인한다. 따라서 같은 프로젝트에서 발급된 교사 세션을 관리자 서버에 수동 전달해도 관리자 세션으로 인정하지 않는다. 세션은 15분 동안 조작이 없으면 끝나고(로그인 뒤 최대 8시간), 코드 발급·폐기·기존 소속 연결은 최근 로그인 여부를 추가 확인한다. [Firebase 서버 세션](https://firebase.google.com/docs/auth/admin/manage-cookies)
 
 변경 요청은 정확한 관리자 Origin과 세션에 묶인 CSRF 토큰을 확인한다. 일반 쿠키가 Hosting에서 제거될 수 있으므로 별도 CSRF 쿠키의 서버 수신을 전제하지 않고 서버 세션에 연결된 토큰을 헤더로 보낸다. 인증 API 응답과 코드 발급 결과는 `Cache-Control: no-store`를 사용한다.
 
