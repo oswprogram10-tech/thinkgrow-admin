@@ -148,9 +148,29 @@ body {
   to { transform: rotate(360deg); }
 }
 
+/* Request in flight: a thin bar along the top edge, so a click visibly registers. */
+body.is-busy { cursor: progress; }
+body.is-busy::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  width: 40%;
+  height: 3px;
+  background: var(--tg-accent);
+  animation: busy-slide 1s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes busy-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   body { transition: none; }
   .spinner { animation-duration: 2.4s; }
+  body.is-busy::before { width: 100%; animation: none; opacity: .7; }
 }
 
 /* Auth Container (Login) */

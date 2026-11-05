@@ -14,6 +14,7 @@ import {
   fetchSchools,
   issueInvite,
   logoutAdminSession,
+  pingServer,
   previewMembershipLink,
   rejectJoinRequest,
   revokeInvite,
@@ -21,7 +22,9 @@ import {
   rotateInvite,
   updateSchool,
   deactivateSchoolAdmin,
+  touchAdminSession,
 } from './api';
+import { createSessionActivity } from './session-activity';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
 import { bindThemeToggle, themeToggleHtml } from './theme';
@@ -192,37 +195,36 @@ async function refreshData() {
   if (!state.admin) return;
 
   try {
-    // 1. Fetch schools
-    const schoolRes = await fetchSchools({
-      search: state.schoolSearch,
-      status: state.schoolStatusFilter || undefined,
-    });
+    // The lists do not depend on each other, so they load at the same time.
+    // Only the invite list waits when no school is selected yet.
+    const invitesSchoolId = state.selectedSchoolId;
+    const [schoolRes, reqRes, audRes, invRes] = await Promise.all([
+      fetchSchools({
+        search: state.schoolSearch,
+        status: state.schoolStatusFilter || undefined,
+      }),
+      fetchJoinRequests({
+        school_id: state.requestSchoolFilter || undefined,
+        status: state.requestStatusFilter || undefined,
+      }),
+      state.activeTab === 'audit'
+        ? fetchAuditEvents({ action: state.auditActionFilter || undefined })
+        : Promise.resolve(null),
+      invitesSchoolId ? fetchInvitesForSchool(invitesSchoolId) : Promise.resolve(null),
+    ]);
+
     state.schools = schoolRes.schools;
+    state.joinRequests = reqRes.requests;
+    state.pendingRequestsCount = reqRes.pending_count;
+    if (audRes) state.auditEvents = audRes.events;
 
     if (!state.selectedSchoolId && state.schools.length > 0) {
       state.selectedSchoolId = state.schools[0].school_id;
     }
-
-    // 2. Fetch invites if school selected
-    if (state.selectedSchoolId) {
-      const invRes = await fetchInvitesForSchool(state.selectedSchoolId);
+    if (state.selectedSchoolId && state.selectedSchoolId === invitesSchoolId && invRes) {
       state.invites = invRes.invites;
-    }
-
-    // 3. Fetch join requests
-    const reqRes = await fetchJoinRequests({
-      school_id: state.requestSchoolFilter || undefined,
-      status: state.requestStatusFilter || undefined,
-    });
-    state.joinRequests = reqRes.requests;
-    state.pendingRequestsCount = reqRes.pending_count;
-
-    // 4. Fetch audit events if on audit tab
-    if (state.activeTab === 'audit') {
-      const audRes = await fetchAuditEvents({
-        action: state.auditActionFilter || undefined,
-      });
-      state.auditEvents = audRes.events;
+    } else if (state.selectedSchoolId) {
+      state.invites = (await fetchInvitesForSchool(state.selectedSchoolId)).invites;
     }
   } catch (err: any) {
     console.error('Data refresh error:', err);
@@ -230,7 +232,75 @@ async function refreshData() {
   }
 }
 
+// True while the user is typing or has a dialog open, so a background
+// refresh must not redraw the page under them.
+function userIsEditing(): boolean {
+  const active = document.activeElement;
+  if (active && appContainer.contains(active) && active.matches('input, textarea, select')) return true;
+  return !!appContainer.querySelector('.modal-backdrop, dialog[open]');
+}
+
+// Switch views at once with the data already on screen, then refresh.
+async function showTab(tab: AppState['activeTab']) {
+  state.activeTab = tab;
+  state.errorMessage = null;
+  // The audit list is only fetched on its own tab; with nothing loaded yet an
+  // instant render would show a misleading empty list, so wait for it.
+  if (tab === 'audit' && state.auditEvents.length === 0) {
+    await refreshData();
+    render();
+    return;
+  }
+  render();
+  await refreshData();
+  if (state.activeTab === tab && (!userIsEditing() || state.errorMessage)) render();
+}
+
+let busyTimer: number | undefined;
+const IDLE_LOGOUT_MESSAGE = '15분 동안 조작이 없어 자동으로 로그아웃했습니다. 다시 로그인해 주세요.';
+
+// While logged in: log out after 15 minutes without input, and ping the
+// server every few minutes so a click after a long pause skips a cold start.
+const sessionActivity = createSessionActivity({
+  pingServer,
+  touchServer: touchAdminSession,
+  onIdle: async () => {
+    try {
+      await logoutAdminSession();
+      await logout();
+    } catch (err) {
+      console.error('Idle logout error:', err);
+    }
+    state.admin = null;
+    state.loginError = null;
+    state.infoMessage = null;
+    state.errorMessage = null;
+    state.reauthMessage = IDLE_LOGOUT_MESSAGE;
+    state.activeModal = null;
+    state.modalData = null;
+    render();
+  },
+});
+
+function syncSessionActivity() {
+  if (state.admin && !sessionActivity.running()) sessionActivity.start();
+  else if (!state.admin && sessionActivity.running()) sessionActivity.stop();
+}
+
+window.addEventListener('admin-requests-pending', (event: Event) => {
+  const count = (event as CustomEvent<{ count: number }>).detail.count;
+  if (count > 0) sessionActivity.noteServerRequest();
+  window.clearTimeout(busyTimer);
+  if (count > 0) {
+    // Short requests finish before the bar would flash.
+    busyTimer = window.setTimeout(() => document.body.classList.add('is-busy'), 120);
+  } else {
+    document.body.classList.remove('is-busy');
+  }
+});
+
 function render() {
+  syncSessionActivity();
   if (state.loading) {
     appContainer.innerHTML = `
       <div class="loading-screen">
@@ -1242,12 +1312,7 @@ function attachDashboardEvents() {
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
       const target = (e.currentTarget as HTMLElement).dataset.tab as any;
-      if (target) {
-        state.activeTab = target;
-        state.errorMessage = null;
-        await refreshData();
-        render();
-      }
+      if (target) await showTab(target);
     });
   });
 
@@ -1255,17 +1320,13 @@ function attachDashboardEvents() {
   const goReqBtn = document.getElementById('btn-go-requests');
   if (goReqBtn) {
     goReqBtn.addEventListener('click', async () => {
-      state.activeTab = 'join_requests';
-      await refreshData();
-      render();
+      await showTab('join_requests');
     });
   }
   const goSchBtn = document.getElementById('btn-go-schools');
   if (goSchBtn) {
     goSchBtn.addEventListener('click', async () => {
-      state.activeTab = 'schools';
-      await refreshData();
-      render();
+      await showTab('schools');
     });
   }
 

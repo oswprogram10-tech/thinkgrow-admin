@@ -62,7 +62,10 @@ class Settings:
         self.cookie_path: str = "/"
         self.cookie_domain: Optional[str] = None
 
-        self.session_max_age_seconds: int = int(env.get("SESSION_MAX_AGE_SECONDS", "3600"))
+        # A session ends after 15 minutes without any operator request, and in
+        # any case 8 hours after login (an upper bound for a working day).
+        self.session_max_age_seconds: int = int(env.get("SESSION_MAX_AGE_SECONDS", "28800"))
+        self.session_idle_timeout_seconds: int = int(env.get("SESSION_IDLE_TIMEOUT_SECONDS", "900"))
 
         # Recent login maximum allowable age in seconds (Plan Section 7.1)
         self.recent_login_max_age_seconds: int = int(env.get("RECENT_LOGIN_MAX_AGE_SECONDS", "900")) # 15 minutes

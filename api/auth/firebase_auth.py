@@ -1,4 +1,6 @@
 import logging
+import threading
+import time
 from typing import Any, Callable, Dict, Optional
 from firebase_admin import auth, exceptions as fb_exceptions
 from api.firebase_init import ensure_firebase_initialized
@@ -8,6 +10,19 @@ logger = logging.getLogger(__name__)
 
 _custom_verifier: Optional[Callable[[str, bool], dict]] = None
 _custom_user_getter: Optional[Callable[[str], Optional[Dict[str, Any]]]] = None
+
+# The live account check runs on every admin request. A remote Firebase Auth
+# lookup costs a round trip each time, so a found record is reused for a short
+# window. Disabling or revoking an account still takes effect within this many
+# seconds; signing out revokes the server session immediately and is not cached.
+USER_RECORD_CACHE_SECONDS = 30.0
+_user_record_cache: Dict[str, tuple] = {}
+_user_record_cache_lock = threading.Lock()
+
+
+def clear_user_record_cache() -> None:
+    with _user_record_cache_lock:
+        _user_record_cache.clear()
 
 def set_custom_token_verifier(verifier: Optional[Callable[[str, bool], dict]]) -> None:
     """Injects a custom token verifier for testing without real Auth service."""
@@ -71,16 +86,25 @@ def get_firebase_user_record(uid: str) -> Optional[Dict[str, Any]]:
     if _custom_user_getter is not None:
         return _custom_user_getter(uid)
 
+    now = time.monotonic()
+    with _user_record_cache_lock:
+        cached = _user_record_cache.get(uid)
+    if cached is not None and now - cached[0] < USER_RECORD_CACHE_SECONDS:
+        return dict(cached[1])
+
     try:
         ensure_firebase_initialized()
         user = auth.get_user(uid)
         valid_after_millis = user.tokens_valid_after_timestamp or 0
         valid_after_sec = int(valid_after_millis / 1000)
-        return {
+        record = {
             "uid": user.uid,
             "disabled": user.disabled,
             "tokens_valid_after_timestamp": valid_after_sec,  # epoch seconds
         }
+        with _user_record_cache_lock:
+            _user_record_cache[uid] = (now, record)
+        return dict(record)
     except auth.UserNotFoundError:
         return None
     except fb_exceptions.FirebaseError as e:
