@@ -10,6 +10,7 @@ from api.routes import (
     audit_routes,
     auth_routes,
     future_routes,
+    game_review_routes,
     health_routes,
     invites_routes,
     join_requests_routes,
@@ -157,5 +158,6 @@ app.include_router(invites_routes.router)
 app.include_router(join_requests_routes.router)
 app.include_router(memberships_routes.router)
 app.include_router(audit_routes.router)
+app.include_router(game_review_routes.router)
 app.include_router(future_routes.router)
 app.include_router(teacher_application_routes.router)
