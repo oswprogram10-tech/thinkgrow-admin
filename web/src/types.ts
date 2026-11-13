@@ -244,3 +244,19 @@ export interface GameSubmission {
     terms_version: string | null;
   };
 }
+
+export interface SchoolApplication {
+  application_id: string;
+  school_name: string;
+  region: string;
+  institution_code: string | null;
+  applicant_name: string;
+  applicant_email: string;
+  status: 'pending' | 'approved' | 'rejected';
+  school_id: string | null;
+  school_admin_id: string | null;
+  public_reason: string | null;
+  decided_at: string | null;
+  revision: number;
+  created_at: string;
+}

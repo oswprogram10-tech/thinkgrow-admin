@@ -164,6 +164,18 @@
         "GET /api/admin/join-requests/{id}": {
           "description": "Get join request detail including internal note (Permission: join_requests.read). Operators read only; school administrators decide sign-ups."
         },
+        "POST /api/internal/school-applications": {
+          "description": "A school applies to use the service, naming its school administrator; submitted by the teacher service (service identity)"
+        },
+        "GET /api/admin/school-applications": {
+          "description": "List school applications by status (Permission: schools.read)"
+        },
+        "POST /api/admin/school-applications/{id}/approve": {
+          "description": "Create the school and issue its school administrator; a retry reuses the school already created (Permission: schools.write, Recent Auth required)"
+        },
+        "POST /api/admin/school-applications/{id}/reject": {
+          "description": "Reject a pending school application with a public reason (Permission: schools.write, Recent Auth required)"
+        },
         "POST /api/internal/school-admin/join-requests/list": {
           "description": "School administrator lists their school's teacher sign-ups, called by the teacher service (service identity; body: school_id, school_admin_id, status)"
         },
