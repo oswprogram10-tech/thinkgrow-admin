@@ -191,6 +191,9 @@
         "POST /api/internal/school-admin/teachers/{id}/suspend": {
           "description": "School administrator suspends a teacher's school membership; classes and records are kept (service identity)"
         },
+        "POST /api/internal/school-admin/teachers/{id}/reactivate": {
+          "description": "School administrator restores a suspended teacher membership of their school; repeating it changes nothing (service identity)"
+        },
         "GET /api/admin/audit-events": {
           "description": "List administrative audit events with cursor pagination (Permission: audit.read)",
           "request": {

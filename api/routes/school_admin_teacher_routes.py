@@ -149,3 +149,39 @@ def suspend_teacher(teacher_id: str, body: SchoolAdminActor):
 
     updated = run_in_transaction(db, _txn)
     return {"teacher_id": teacher_id, "school_id": body.school_id, "state": updated.get("state")}
+
+
+@router.post("/teachers/{teacher_id}/reactivate")
+def reactivate_teacher(teacher_id: str, body: SchoolAdminActor):
+    """Restore a membership the school suspended. Repeating it changes nothing."""
+    decider = _decider(body)
+    if not SAFE_ID.fullmatch(teacher_id):
+        raise HTTPException(status_code=404, detail="교사 소속을 찾을 수 없습니다.")
+    db = get_firestore_client()
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    def _txn(transaction):
+        ref = db.collection("schoolMemberships").document(teacher_id)
+        snap = ref.get(transaction=transaction)
+        current = snap.to_dict() if snap.exists else None
+        if not current or current.get("school_id") != body.school_id:
+            raise HTTPException(status_code=404, detail="교사 소속을 찾을 수 없습니다.")
+        if current.get("state") == "active":
+            return current
+        if current.get("state") != "suspended":
+            raise HTTPException(status_code=409, detail="정지된 교사 소속만 다시 활성화할 수 있습니다.")
+        updated = dict(current)
+        updated.update({"state": "active", "reactivated_at": now_iso,
+                        "reactivated_by": decider, "updated_at": now_iso,
+                        "revision": int(current.get("revision") or 1) + 1})
+        transaction.set(ref, updated)
+        record_audit_event(
+            admin_uid=decider, action="memberships.reactivate", target_type="school_membership",
+            target_id=teacher_id,
+            before_summary={"state": "suspended", "school_id": body.school_id},
+            after_summary={"state": "active", "school_id": body.school_id},
+            result="success", transaction=transaction)
+        return updated
+
+    updated = run_in_transaction(db, _txn)
+    return {"teacher_id": teacher_id, "school_id": body.school_id, "state": updated.get("state")}
