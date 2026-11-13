@@ -203,3 +203,44 @@ export interface MembershipLinkCommitResponse {
   success: boolean;
   membership: SchoolMember;
 }
+
+export interface GameLocalCompat {
+  compatible: boolean;
+  reasons: string[];
+  rules?: string;
+}
+
+export interface GameSubmission {
+  id: string;
+  title: string;
+  version: string;
+  category: string;
+  description: string;
+  status: 'pending_review' | 'approved' | 'rejected' | 'revoked' | string;
+  visibility: string;
+  created_at: string | null;
+  updated_at: string | null;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+  package_hash: string | null;
+  package_bytes: number | null;
+  unpacked_bytes: number | null;
+  file_count: number | null;
+  entry_file: string | null;
+  signature_status: string | null;
+  local_compat: GameLocalCompat | null;
+  marketplace_shared: boolean;
+  marketplace_share_id: string | null;
+  can_review: boolean;
+  package?: {
+    manifest: Record<string, unknown> | null;
+    files: Array<{ path?: string; bytes?: number } | string> | null;
+    files_truncated: boolean;
+    entry_preview: string | null;
+    entry_preview_truncated: boolean;
+    verification: Record<string, unknown> | null;
+    terms_version: string | null;
+  };
+}

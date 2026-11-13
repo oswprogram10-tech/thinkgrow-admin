@@ -26,6 +26,7 @@ ALL_PERMISSIONS = [
     "memberships.read",
     "memberships.link",
     "audit.read",
+    "games.review",
     "admin.manage",
 ]
 

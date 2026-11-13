@@ -1,6 +1,7 @@
 import {
   AuditListResponse,
   ErrorResponse,
+  GameSubmission,
   HealthResponse,
   Invite,
   InviteIssueResponse,
@@ -328,6 +329,26 @@ export async function revokeJoinRequestApproval(
   return request<JoinRequest>(`/api/admin/join-requests/${requestId}/revoke-approval`, {
     method: 'POST',
     body: JSON.stringify(data),
+  });
+}
+
+// Game review API (permission games.review)
+export async function fetchGameReviews(status: string): Promise<{ status: string; submissions: GameSubmission[] }> {
+  return request(`/api/admin/game-reviews?status=${encodeURIComponent(status)}`);
+}
+
+export async function getGameReview(id: string): Promise<{ submission: GameSubmission }> {
+  return request(`/api/admin/game-reviews/${encodeURIComponent(id)}`);
+}
+
+export async function decideGameReview(
+  id: string,
+  action: 'approve' | 'reject' | 'revoke',
+  reason?: string
+): Promise<{ submission: GameSubmission }> {
+  return request(`/api/admin/game-reviews/${encodeURIComponent(id)}/${action}`, {
+    method: 'POST',
+    body: JSON.stringify(action === 'approve' ? {} : { reason }),
   });
 }
 

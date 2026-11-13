@@ -149,6 +149,10 @@ cd C:/Users/oswtv/Documents/Codex/thinkgrow-admin
 ```
 *주의: 실제 운영 프로젝트에 적용하기 전 환경 변수와 대상을 확인하십시오.*
 
+### 게임 검토 권한 (`games.review`)
+
+교사가 온라인에 제출한 정적 게임의 승인·거절·승인 철회는 `games.review` 권한이 있는 관리자가 "게임 검토" 탭에서 합니다. 이 사이트는 교사 서비스의 `POST /api/internal/admin/game-reviews`를 관리자 API의 Cloud Run 서비스 계정 인증으로 부르고, 검토한 관리자의 UID를 함께 보냅니다. 결정(승인·거절·철회)은 최근 로그인을 요구하고 `adminAuditLogs`에 시작·실패·성공이 남습니다. 기존 관리자 계정에는 이 권한이 자동으로 생기지 않으므로 `provision_admin.py --permissions`로 추가해야 합니다. 관리자가 교사 계정과 같은 Firebase 계정으로 직접 제출한 게임은 검토할 수 없습니다.
+
 ---
 
 ## 8. 보안 및 설계 원칙

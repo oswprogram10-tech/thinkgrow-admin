@@ -4,7 +4,10 @@ import {
   assignSchoolAdmin,
   commitMembershipLink,
   createSchool,
+  decideGameReview,
   fetchAuditEvents,
+  fetchGameReviews,
+  getGameReview,
   fetchCurrentSession,
   fetchHealth,
   fetchInvitesForSchool,
@@ -31,6 +34,7 @@ import { bindThemeToggle, themeToggleHtml } from './theme';
 import {
   AdminProfile,
   AuditEvent,
+  GameSubmission,
   HealthResponse,
   Invite,
   JoinRequest,
@@ -53,7 +57,7 @@ export function escapeHtml(text: string | null | undefined): string {
 interface AppState {
   admin: AdminProfile | null;
   health: HealthResponse | null;
-  activeTab: 'home' | 'schools' | 'invites' | 'join_requests' | 'audit';
+  activeTab: 'home' | 'schools' | 'invites' | 'join_requests' | 'game_reviews' | 'audit';
   loading: boolean;
   loginError: string | null;
   infoMessage: string | null;
@@ -75,6 +79,11 @@ interface AppState {
   pendingRequestsCount: number;
   requestStatusFilter: string;
   requestSchoolFilter: string;
+
+  // Game review state (permission games.review)
+  gameReviews: GameSubmission[];
+  gameReviewStatus: string;
+  gameReviewsLoaded: boolean;
 
   // Audit state
   auditEvents: AuditEvent[];
@@ -122,6 +131,10 @@ const state: AppState = {
   pendingRequestsCount: 0,
   requestStatusFilter: '',
   requestSchoolFilter: '',
+
+  gameReviews: [],
+  gameReviewStatus: 'pending_review',
+  gameReviewsLoaded: false,
 
   auditEvents: [],
   auditActionFilter: '',
@@ -217,6 +230,10 @@ async function refreshData() {
     state.joinRequests = reqRes.requests;
     state.pendingRequestsCount = reqRes.pending_count;
     if (audRes) state.auditEvents = audRes.events;
+    if (state.activeTab === 'game_reviews' && canReviewGames()) {
+      state.gameReviews = (await fetchGameReviews(state.gameReviewStatus)).submissions;
+      state.gameReviewsLoaded = true;
+    }
 
     if (!state.selectedSchoolId && state.schools.length > 0) {
       state.selectedSchoolId = state.schools[0].school_id;
@@ -246,7 +263,7 @@ async function showTab(tab: AppState['activeTab']) {
   state.errorMessage = null;
   // The audit list is only fetched on its own tab; with nothing loaded yet an
   // instant render would show a misleading empty list, so wait for it.
-  if (tab === 'audit' && state.auditEvents.length === 0) {
+  if ((tab === 'audit' && state.auditEvents.length === 0) || (tab === 'game_reviews' && !state.gameReviewsLoaded)) {
     await refreshData();
     render();
     return;
@@ -493,6 +510,9 @@ function renderDashboard() {
         <button class="tab-btn ${state.activeTab === 'join_requests' ? 'active' : ''}" data-tab="join_requests" role="tab" aria-selected="${state.activeTab === 'join_requests'}">
           가입 요청함 ${pendingBadge}
         </button>
+        ${canReviewGames() ? `<button class="tab-btn ${state.activeTab === 'game_reviews' ? 'active' : ''}" data-tab="game_reviews" role="tab" aria-selected="${state.activeTab === 'game_reviews'}">
+          게임 검토
+        </button>` : ''}
         <button class="tab-btn ${state.activeTab === 'audit' ? 'active' : ''}" data-tab="audit" role="tab" aria-selected="${state.activeTab === 'audit'}">
           감사 이력
         </button>
@@ -521,6 +541,8 @@ function renderTabContent(): string {
       return renderInvitesTab();
     case 'join_requests':
       return renderJoinRequestsTab();
+    case 'game_reviews':
+      return renderGameReviewsTab();
     case 'audit':
       return renderAuditTab();
     default:
@@ -787,6 +809,142 @@ function renderJoinRequestsTab(): string {
           ${rows.length > 0 ? rows : `<tr><td colspan="7" class="empty-state">해당 조건의 가입 신청이 없습니다.</td></tr>`}
         </tbody>
       </table>
+    </div>
+  `;
+}
+
+function canReviewGames(): boolean {
+  return !!state.admin?.permissions.includes('games.review');
+}
+
+const GAME_STATUS_LABELS: Record<string, [string, string]> = {
+  pending_review: ['검토 대기', 'badge-pending'],
+  approved: ['승인됨', 'badge-approved'],
+  rejected: ['거절됨', 'badge-rejected'],
+  revoked: ['승인 철회', 'badge-revoked'],
+};
+
+function gameStatusBadge(status: string): string {
+  const [label, cls] = GAME_STATUS_LABELS[status] || [status, 'badge-info'];
+  return `<span class="badge ${cls}">${escapeHtml(label)}</span>`;
+}
+
+function gameCompatText(game: GameSubmission): string {
+  const local = game.local_compat;
+  if (!local) return '설치판 호환 확인 전';
+  if (local.compatible) return '설치판 호환';
+  return `설치판 설치 불가${local.reasons?.[0] ? ` (${local.reasons[0]})` : ''}`;
+}
+
+function formatBytes(value: number | null): string {
+  if (!value) return '-';
+  if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))}KB`;
+  return `${(value / 1024 / 1024).toFixed(1)}MB`;
+}
+
+function gameVisibilityText(game: GameSubmission): string {
+  return game.visibility === 'public' ? '마켓 공개' : '비공개';
+}
+
+function renderGameReviewsTab(): string {
+  const rows = state.gameReviews.map((game) => `
+      <tr>
+        <td><strong>${escapeHtml(game.title)}</strong><br /><small>${escapeHtml(game.category)}</small></td>
+        <td>${escapeHtml(game.version)}</td>
+        <td>${gameStatusBadge(game.status)}</td>
+        <td>${escapeHtml(gameVisibilityText(game))}</td>
+        <td><small>${escapeHtml(gameCompatText(game))}</small></td>
+        <td><small>${escapeHtml((game.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
+        <td>
+          <button class="btn btn-primary btn-sm btn-review-game" data-id="${escapeHtml(game.id)}">
+            ${game.status === 'pending_review' ? '검토하기' : '상세보기'}
+          </button>
+        </td>
+      </tr>`).join('');
+  const option = (value: string, label: string) =>
+    `<option value="${value}" ${state.gameReviewStatus === value ? 'selected' : ''}>${label}</option>`;
+  return `
+    <div class="action-bar">
+      <div class="filter-group">
+        <select id="game-review-status" class="select-input" aria-label="검토 상태">
+          ${option('pending_review', '검토 대기')}
+          ${option('approved', '승인됨')}
+          ${option('rejected', '거절됨')}
+        </select>
+        <button class="btn btn-secondary btn-sm" id="btn-filter-game-reviews">불러오기</button>
+      </div>
+    </div>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+      교사가 온라인에 제출한 정적 게임입니다. "마켓 공개"로 제출된 게임은 승인하면 바로 마켓플레이스에 게시됩니다.
+    </p>
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr><th>게임</th><th>버전</th><th>상태</th><th>공개 범위</th><th>설치판 호환</th><th>제출 일시</th><th>검토</th></tr>
+        </thead>
+        <tbody>
+          ${rows || `<tr><td colspan="7" class="empty-state">해당 상태의 게임 제출물이 없습니다.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderGameReviewModal(game: GameSubmission): string {
+  const pkg = game.package;
+  const files = (pkg?.files || []).slice(0, 50).map((file) => {
+    const path = typeof file === 'string' ? file : file.path || '';
+    const bytes = typeof file === 'string' ? null : file.bytes ?? null;
+    return `<li><code>${escapeHtml(path)}</code>${bytes != null ? ` <small>(${escapeHtml(formatBytes(bytes))})</small>` : ''}</li>`;
+  }).join('');
+  const isPending = game.status === 'pending_review' && game.can_review;
+  const isApproved = game.status === 'approved';
+  return `
+    <div class="modal-backdrop">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header">
+          <h3 id="modal-title">게임 제출물 검토</h3>
+          <button class="modal-close" id="modal-close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div style="background: var(--tg-surface-2); padding: 14px; border-radius: var(--radius); font-size: 0.875rem; display: flex; flex-direction: column; gap: 6px;">
+            <div>게임: <strong>${escapeHtml(game.title)}</strong> (버전 ${escapeHtml(game.version)})</div>
+            <div>분류: ${escapeHtml(game.category || '-')}</div>
+            <div>설명: ${escapeHtml(game.description || '-')}</div>
+            <div>상태: ${gameStatusBadge(game.status)} · 공개 범위: ${escapeHtml(gameVisibilityText(game))}</div>
+            <div>크기: ${escapeHtml(formatBytes(game.package_bytes))} · 파일 ${escapeHtml(String(game.file_count ?? '-'))}개 · 시작 파일 <code>${escapeHtml(game.entry_file || '-')}</code></div>
+            <div>설치판 호환: ${escapeHtml(gameCompatText(game))}</div>
+            <div>패키지 SHA-256: <code style="word-break: break-all;">${escapeHtml(game.package_hash || '-')}</code></div>
+            ${game.rejection_reason ? `<div>거절 사유: ${escapeHtml(game.rejection_reason)}</div>` : ''}
+            ${game.revoke_reason ? `<div>철회 사유: ${escapeHtml(game.revoke_reason)}</div>` : ''}
+          </div>
+          ${files ? `<h4 style="font-size: 0.95rem; font-weight: 700; margin: 12px 0 6px;">파일 목록${pkg?.files_truncated ? ' (일부)' : ''}</h4><ul style="font-size: 0.8rem; max-height: 160px; overflow: auto;">${files}</ul>` : ''}
+          ${pkg?.entry_preview ? `<h4 style="font-size: 0.95rem; font-weight: 700; margin: 12px 0 6px;">시작 파일 미리보기${pkg.entry_preview_truncated ? ' (앞부분)' : ''}</h4><pre style="font-size: 0.75rem; max-height: 200px; overflow: auto; white-space: pre-wrap; word-break: break-all; background: var(--tg-surface-2); padding: 8px; border-radius: var(--radius);">${escapeHtml(pkg.entry_preview)}</pre>` : ''}
+          ${isPending ? `
+            <hr style="border: none; border-top: 1px solid var(--border); margin: 16px 0;" />
+            <button class="btn btn-primary" id="btn-game-approve">승인</button>
+            <div class="form-group" style="margin-top: 16px;">
+              <label for="game-reject-reason">거절 사유 (교사에게 표시됨)</label>
+              <input type="text" id="game-reject-reason" maxlength="1000" placeholder="예: 학생 개인정보가 들어 있습니다" />
+            </div>
+            <button class="btn btn-danger" id="btn-game-reject" style="margin-top: 8px;">거절</button>
+          ` : ''}
+          ${isApproved ? `
+            <div style="margin-top: 16px; background: var(--tg-danger-soft); padding: 14px; border-radius: var(--radius); border: 1px solid var(--danger-border);">
+              <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--tg-danger); margin-bottom: 6px;">승인 철회</h4>
+              <p style="font-size: 0.85rem; color: var(--tg-danger); margin-bottom: 8px;">마켓 게시도 함께 내려갑니다. 이미 설치한 사본은 회수되지 않습니다.</p>
+              <div class="form-group">
+                <label for="game-revoke-reason">철회 사유</label>
+                <input type="text" id="game-revoke-reason" maxlength="1000" />
+              </div>
+              <button class="btn btn-danger" id="btn-game-revoke" style="margin-top: 8px;">승인 철회</button>
+            </div>
+          ` : ''}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="modal-close-bottom-btn">닫기</button>
+        </div>
+      </div>
     </div>
   `;
 }
@@ -1100,6 +1258,10 @@ function renderModalContent(): string {
         </div>
       </div>
     `;
+  }
+
+  if (state.activeModal === 'review_game' && state.modalData) {
+    return renderGameReviewModal(state.modalData as GameSubmission);
   }
 
   if (state.activeModal === 'school_members' && state.selectedMemberSchool) {
@@ -1810,6 +1972,53 @@ function attachDashboardEvents() {
       }
     });
   }
+
+  // Game reviews: filter, open detail, decide
+  document.getElementById('btn-filter-game-reviews')?.addEventListener('click', async () => {
+    state.gameReviewStatus = (document.getElementById('game-review-status') as HTMLSelectElement).value;
+    await refreshData();
+    render();
+  });
+
+  document.querySelectorAll('.btn-review-game').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      const id = (e.currentTarget as HTMLElement).dataset.id;
+      if (!id) return;
+      try {
+        state.modalData = (await getGameReview(id)).submission;
+        state.activeModal = 'review_game';
+      } catch (err: any) {
+        state.errorMessage = err.message || '게임 제출물을 불러오지 못했습니다.';
+      }
+      render();
+    });
+  });
+
+  const decideGame = async (action: 'approve' | 'reject' | 'revoke', reasonInputId?: string) => {
+    const game: GameSubmission = state.modalData;
+    const reason = reasonInputId
+      ? (document.getElementById(reasonInputId) as HTMLInputElement).value.trim()
+      : undefined;
+    if (reasonInputId && !reason) {
+      state.errorMessage = '사유를 입력해 주세요.';
+      render();
+      return;
+    }
+    try {
+      await decideGameReview(game.id, action, reason);
+      const verb = action === 'approve' ? '승인했습니다' : action === 'reject' ? '거절했습니다' : '승인을 철회했습니다';
+      state.infoMessage = `'${game.title}' 게임을 ${verb}.`;
+      closeModal();
+      await refreshData();
+      render();
+    } catch (err: any) {
+      state.errorMessage = err.message || '게임 검토 결과를 저장하지 못했습니다.';
+      render();
+    }
+  };
+  document.getElementById('btn-game-approve')?.addEventListener('click', () => decideGame('approve'));
+  document.getElementById('btn-game-reject')?.addEventListener('click', () => decideGame('reject', 'game-reject-reason'));
+  document.getElementById('btn-game-revoke')?.addEventListener('click', () => decideGame('revoke', 'game-revoke-reason'));
 
   // Action: Approve Join Request
   const doApproveBtn = document.getElementById('btn-do-approve');
