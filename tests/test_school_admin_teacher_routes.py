@@ -104,3 +104,31 @@ def test_routes_require_the_teacher_service(authed_client, monkeypatch):
     monkeypatch.setattr(settings, "admin_service_audience", "https://admin.example.invalid")
     result = authed_client.post(f"{BASE}/join-requests/list", json=actor("any"))
     assert result.status_code == 401
+
+
+def test_reactivate_restores_only_a_suspended_membership_in_own_school(authed_client):
+    db = get_firestore_db()
+    school_a, _ = school_with_invite(authed_client, "합성G초")
+    school_b, _ = school_with_invite(authed_client, "합성H초")
+    db.collection("schoolMemberships").document("teacher_g").set(
+        {"schema_version": 1, "teacher_id": "teacher_g", "uid": "uid_g", "school_id": school_a,
+         "state": "active", "revision": 1})
+    db.collection("schoolMemberships").document("teacher_legacy").set(
+        {"schema_version": 1, "teacher_id": "teacher_legacy", "school_id": school_a,
+         "state": "legacy_unassigned", "revision": 1})
+    assert authed_client.post(f"{BASE}/teachers/teacher_g/suspend", json=actor(school_a)).status_code == 200
+
+    assert authed_client.post(f"{BASE}/teachers/teacher_g/reactivate", json=actor(school_b)).status_code == 404
+    assert authed_client.post(f"{BASE}/teachers/teacher_legacy/reactivate",
+                              json=actor(school_a)).status_code == 409
+    done = authed_client.post(f"{BASE}/teachers/teacher_g/reactivate", json=actor(school_a))
+    assert done.status_code == 200 and done.json()["state"] == "active"
+    stored = db.collection("schoolMemberships").document("teacher_g").get().to_dict()
+    assert stored["state"] == "active" and stored["reactivated_by"] == "school_admin:sa_1"
+    assert stored["revision"] == 3
+    again = authed_client.post(f"{BASE}/teachers/teacher_g/reactivate", json=actor(school_a))
+    assert again.status_code == 200
+    assert db.collection("schoolMemberships").document("teacher_g").get().to_dict()["revision"] == 3
+    events = [e.to_dict()["action"] for e in db.collection("adminAuditLogs").stream()
+              if e.to_dict()["target_id"] == "teacher_g"]
+    assert sorted(events) == ["memberships.reactivate", "memberships.suspend"]
