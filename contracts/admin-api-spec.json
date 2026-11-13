@@ -162,16 +162,22 @@
           }
         },
         "GET /api/admin/join-requests/{id}": {
-          "description": "Get join request detail including internal note (Permission: join_requests.read)"
+          "description": "Get join request detail including internal note (Permission: join_requests.read). Operators read only; school administrators decide sign-ups."
         },
-        "POST /api/admin/join-requests/{id}/approve": {
-          "description": "Approve pending join request and reserve invite capacity in Firestore transaction (Permission: join_requests.decide, Recent Auth required)"
+        "POST /api/internal/school-admin/join-requests/list": {
+          "description": "School administrator lists their school's teacher sign-ups, called by the teacher service (service identity; body: school_id, school_admin_id, status)"
         },
-        "POST /api/admin/join-requests/{id}/reject": {
-          "description": "Reject pending join request recording public reason and confidential internal note (Permission: join_requests.decide, Recent Auth required)"
+        "POST /api/internal/school-admin/join-requests/{id}/approve": {
+          "description": "School administrator approves a pending sign-up of their school and reserves invite capacity (service identity; body: school_id, school_admin_id, expected_revision)"
         },
-        "POST /api/admin/join-requests/{id}/revoke-approval": {
-          "description": "Revoke uncompleted approved join request releasing reserved seat (Permission: join_requests.decide, Recent Auth required)"
+        "POST /api/internal/school-admin/join-requests/{id}/reject": {
+          "description": "School administrator rejects a pending sign-up of their school with a public reason (service identity)"
+        },
+        "POST /api/internal/school-admin/join-requests/{id}/revoke-approval": {
+          "description": "School administrator revokes an uncompleted approval of their school, releasing the reserved seat (service identity)"
+        },
+        "POST /api/internal/school-admin/teachers/{id}/suspend": {
+          "description": "School administrator suspends a teacher's school membership; classes and records are kept (service identity)"
         },
         "GET /api/admin/audit-events": {
           "description": "List administrative audit events with cursor pagination (Permission: audit.read)",

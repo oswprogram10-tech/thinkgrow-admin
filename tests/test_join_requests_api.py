@@ -1,7 +1,16 @@
 import hashlib
 import pytest
 from datetime import datetime, timedelta, timezone
+from api.config import settings
 from api.repositories.firestore import get_firestore_db
+
+
+@pytest.fixture(autouse=True)
+def teacher_service_bypass(monkeypatch):
+    # School-admin decisions arrive through the teacher service. The test-only
+    # service bypass needs app_env=test, a demo- project and a loopback emulator.
+    monkeypatch.setattr(settings, "app_env", "test")
+    monkeypatch.setattr(settings, "firestore_emulator_host", "127.0.0.1:8080")
 
 def _seed_join_request(
     db,
@@ -51,6 +60,12 @@ def _seed_join_request(
         "updated_at": now.isoformat(),
     })
     return doc
+
+
+def school_admin_post(client, school_id, path, body):
+    """Decide a sign-up as the school administrator (through the teacher service)."""
+    return client.post(f"/api/internal/school-admin/join-requests/{path}",
+                       json={**body, "school_id": school_id, "school_admin_id": "sa_test"})
 
 def test_list_join_requests(authed_client):
     db = get_firestore_db()
@@ -105,7 +120,7 @@ def test_approve_request_expiration_boundary(authed_client):
     )
 
     # Attempt to approve expired request -> MUST fail with 409
-    res_app_expired = authed_client.post("/api/admin/join-requests/req_expired/approve", json={
+    res_app_expired = school_admin_post(authed_client, school_id, "req_expired/approve", {
         "expected_revision": 1,
         "approval_days": 7,
     })
@@ -134,7 +149,7 @@ def test_approve_request_expiration_boundary(authed_client):
         status="pending",
         expires_delta_seconds=100,
     )
-    res_app_valid = authed_client.post("/api/admin/join-requests/req_valid/approve", json={
+    res_app_valid = school_admin_post(authed_client, school_id, "req_valid/approve", {
         "expected_revision": 1,
         "approval_days": 7,
     })
@@ -171,10 +186,8 @@ def test_invalid_or_missing_request_expiration_fails_closed(authed_client, expir
         request_doc["request_expires_at"] = expiry_value
     request_ref.set(request_doc)
 
-    response = authed_client.post(
-        f"/api/admin/join-requests/{request_id}/approve",
-        json={"expected_revision": 1},
-    )
+    response = school_admin_post(authed_client, school_id, f"{request_id}/approve",
+                                 {"expected_revision": 1})
     assert response.status_code == 409
     assert db.collection("teacherJoinRequests").document(request_id).get().to_dict()["status"] == "expired"
     assert db.collection("schoolInvites").document(invite_id).get().to_dict()["reserved_uses"] == 0
@@ -199,7 +212,7 @@ def test_approve_mismatch_and_revoked_invite_blocked(authed_client):
 
     # 1. School Mismatch: Request claims School B, but invite is for School A
     _seed_join_request(db, "req_mismatch_school", school_b_id, inv_a_id, "sch_mismatch@school.kr", "불일치교사")
-    res_app_mismatch_sch = authed_client.post("/api/admin/join-requests/req_mismatch_school/approve", json={"expected_revision": 1})
+    res_app_mismatch_sch = school_admin_post(authed_client, school_b_id, "req_mismatch_school/approve", {"expected_revision": 1})
     assert res_app_mismatch_sch.status_code == 409
     assert "school" in res_app_mismatch_sch.json()["message"].lower()
 
@@ -209,13 +222,13 @@ def test_approve_mismatch_and_revoked_invite_blocked(authed_client):
 
     # Request has invite_generation=1, but new invite code is generation 2
     _seed_join_request(db, "req_gen_mismatch", school_a_id, new_inv_a_id, "gen_mismatch@school.kr", "구세대교사", generation=1)
-    res_app_gen_mismatch = authed_client.post("/api/admin/join-requests/req_gen_mismatch/approve", json={"expected_revision": 1})
+    res_app_gen_mismatch = school_admin_post(authed_client, school_a_id, "req_gen_mismatch/approve", {"expected_revision": 1})
     assert res_app_gen_mismatch.status_code == 409
     assert "generation" in res_app_gen_mismatch.json()["message"].lower()
 
     # 3. Revoked Invite: Request points to old revoked invite (inv_a_id)
     _seed_join_request(db, "req_revoked_inv", school_a_id, inv_a_id, "revoked_inv@school.kr", "폐기코드교사", generation=1)
-    res_app_revoked = authed_client.post("/api/admin/join-requests/req_revoked_inv/approve", json={"expected_revision": 1})
+    res_app_revoked = school_admin_post(authed_client, school_a_id, "req_revoked_inv/approve", {"expected_revision": 1})
     assert res_app_revoked.status_code == 409
     assert "active" in res_app_revoked.json()["message"].lower()
 
@@ -233,7 +246,7 @@ def test_approve_and_capacity_exhaustion(authed_client):
     _seed_join_request(db, "req_compete_2", school_id, invite_id, "compete2@school.kr", "지원자2", status="pending")
 
     # 3. First applicant approval succeeds
-    res_app_1 = authed_client.post("/api/admin/join-requests/req_compete_1/approve", json={
+    res_app_1 = school_admin_post(authed_client, school_id, "req_compete_1/approve", {
         "expected_revision": 1,
         "approval_days": 7,
     })
@@ -241,7 +254,7 @@ def test_approve_and_capacity_exhaustion(authed_client):
     app_1_data = res_app_1.json()
     assert app_1_data["status"] == "approved"
     assert app_1_data["capacity_reserved"] is True
-    assert app_1_data["decided_by_admin_uid"] == "admin_super"
+    assert app_1_data["decided_by_admin_uid"] == "school_admin:sa_test"
     assert app_1_data["approval_expires_at"] is not None
 
     # Verify invite reserved_uses incremented to 1
@@ -249,7 +262,7 @@ def test_approve_and_capacity_exhaustion(authed_client):
     assert inv_doc["reserved_uses"] == 1
 
     # 4. Second applicant approval MUST FAIL with 409 (AT06 capacity exhaustion)
-    res_app_2 = authed_client.post("/api/admin/join-requests/req_compete_2/approve", json={
+    res_app_2 = school_admin_post(authed_client, school_id, "req_compete_2/approve", {
         "expected_revision": 1,
         "approval_days": 7,
     })
@@ -257,7 +270,7 @@ def test_approve_and_capacity_exhaustion(authed_client):
     assert "capacity" in res_app_2.json()["message"].lower()
 
     # 5. Revoke approval of first applicant -> seat is released!
-    res_revoke = authed_client.post("/api/admin/join-requests/req_compete_1/revoke-approval", json={
+    res_revoke = school_admin_post(authed_client, school_id, "req_compete_1/revoke-approval", {
         "expected_revision": app_1_data["revision"],
     })
     assert res_revoke.status_code == 200
@@ -269,7 +282,7 @@ def test_approve_and_capacity_exhaustion(authed_client):
     assert inv_doc_after["reserved_uses"] == 0
 
     # 6. Now second applicant can be approved!
-    res_app_2_retry = authed_client.post("/api/admin/join-requests/req_compete_2/approve", json={
+    res_app_2_retry = school_admin_post(authed_client, school_id, "req_compete_2/approve", {
         "expected_revision": 1,
         "approval_days": 7,
     })
@@ -287,16 +300,15 @@ def test_reject_join_request_confidentiality(authed_client):
     _seed_join_request(db, "req_reject_1", school_id, invite_id, "reject@school.kr", "반려대상자", status="pending")
 
     # Reject with public reason and confidential internal note
-    res_rej = authed_client.post("/api/admin/join-requests/req_reject_1/reject", json={
+    res_rej = school_admin_post(authed_client, school_id, "req_reject_1/reject", {
         "expected_revision": 1,
         "public_reason": "학교 재직 확인 서류 불일치",
-        "internal_note": "교무실 전화 확인 결과 해당 교사 재직 사실 없음 (내부 메모)",
     })
     assert res_rej.status_code == 200
     rej_data = res_rej.json()
     assert rej_data["status"] == "rejected"
     assert rej_data["public_reason"] == "학교 재직 확인 서류 불일치"
-    assert rej_data["internal_note"] == "교무실 전화 확인 결과 해당 교사 재직 사실 없음 (내부 메모)"
+    assert "internal_note" not in rej_data
 
     # Verify audit log: internal_note is stripped from audit
     res_audit = authed_client.get("/api/admin/audit-events?target_id=req_reject_1")
@@ -319,7 +331,7 @@ def test_cannot_revoke_approval_in_completing_status(authed_client):
     doc = _seed_join_request(db, "req_comp", school_id, invite_id, "comp@school.kr", "가입진행중", status="completing")
 
     # Trying to revoke approval while completing -> 409 Conflict
-    res_rev = authed_client.post("/api/admin/join-requests/req_comp/revoke-approval", json={
+    res_rev = school_admin_post(authed_client, school_id, "req_comp/revoke-approval", {
         "expected_revision": 1,
     })
     assert res_rev.status_code == 409
@@ -335,12 +347,15 @@ def test_join_request_permissions(make_admin_client, authed_client):
 
     _seed_join_request(db, "req_perm_1", school_id, invite_id, "perm@school.kr", "권한테스트", status="pending")
 
-    # Read-only admin has join_requests.read but not join_requests.decide
+    # Read-only admin can still read requests.
     reader = make_admin_client("admin_reader", permissions=["join_requests.read"])
 
     res_get = reader.get("/api/admin/join-requests/req_perm_1")
     assert res_get.status_code == 200
 
-    res_approve = reader.post("/api/admin/join-requests/req_perm_1/approve", json={"expected_revision": 1})
-    assert res_approve.status_code == 403
-    assert res_approve.json()["code"] == "ADMIN_FORBIDDEN"
+    # Platform operators no longer decide teacher sign-ups, whatever their permissions.
+    for client in (reader, authed_client):
+        for action in ("approve", "reject", "revoke-approval"):
+            res = client.post(f"/api/admin/join-requests/req_perm_1/{action}", json={"expected_revision": 1})
+            assert res.status_code in (404, 405)
+    assert db.collection("teacherJoinRequests").document("req_perm_1").get().to_dict()["status"] == "pending"
