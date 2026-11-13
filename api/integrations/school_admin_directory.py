@@ -72,8 +72,13 @@ def school_admin_request(payload):
         status = data.get("setup_link_status")
         if status not in ("ready", "unavailable") or (status == "ready") != bool(setup_url):
             raise ValueError("invalid setup status")
+        # Older classroom services do not report e-mail delivery: treat as not sent.
+        email_status = data.get("setup_email_status")
+        if email_status not in ("sent", "failed", "not_requested"):
+            email_status = "not_requested"
         return {"school_id": payload["school_id"], "admin_id": admin_id, "state": "active",
-                "setup_url": setup_url, "setup_link_status": status}
+                "setup_url": setup_url, "setup_link_status": status,
+                "setup_email_status": email_status}
     except HTTPError as error:
         try:
             body = json.loads(error.read(16 * 1024))

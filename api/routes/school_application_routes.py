@@ -117,7 +117,8 @@ def approve_school_application(application_id: str, body: DecisionBody, response
         issued = school_admin_request({"action": "provision", "school_id": school_id,
                                        "school_name": school["name"],
                                        "name": application["applicant_name"],
-                                       "email": application["applicant_email"]})
+                                       "email": application["applicant_email"],
+                                       "send_setup_email": True})
     except Exception:
         record_audit_event(admin.uid, "school_admin.assign", "school", school_id,
                            after_summary=summary, result="failed")

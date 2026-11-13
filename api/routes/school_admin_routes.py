@@ -61,7 +61,8 @@ def assign_school_admin(school_id: str, body: SchoolAdminAssignRequest, response
                        after_summary=summary, result="started")
     try:
         result = school_admin_request({"action": "provision", "school_id": school_id,
-                                       "school_name": school["name"], "name": name, "email": email})
+                                       "school_name": school["name"], "name": name, "email": email,
+                                       "send_setup_email": True})
     except Exception:
         record_audit_event(admin.uid, "school_admin.assign", "school", school_id,
                            after_summary=summary, result="failed")

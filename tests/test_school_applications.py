@@ -55,7 +55,7 @@ def test_approve_creates_school_and_issues_school_admin(authed_client, provision
     school = get_firestore_db().collection("schools").document(school_id).get().to_dict()
     assert school["name"] == "합성초등학교" and school["status"] == "active"
     assert provision[-1] == {"action": "provision", "school_id": school_id, "school_name": "합성초등학교",
-                             "name": "합성 교감", "email": "head@school.kr"}
+                             "name": "합성 교감", "email": "head@school.kr", "send_setup_email": True}
     # The applicant may apply again once the previous one is decided.
     assert apply(authed_client, name="합성중학교").status_code == 200
 

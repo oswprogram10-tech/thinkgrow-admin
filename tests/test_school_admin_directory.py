@@ -52,6 +52,20 @@ def test_wrong_school_or_unsafe_setup_link_fails_closed(monkeypatch):
         assert raised.value.code == "SCHOOL_ADMIN_SERVICE_UNAVAILABLE"
 
 
+def test_setup_email_status_is_passed_on_and_defaults_to_not_requested(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "test")
+    monkeypatch.setattr(settings, "teacher_directory_url", "http://127.0.0.1:9999")
+    issued = {"school_id": "school-a", "admin_id": "sa_1", "state": "active",
+              "setup_url": "https://example.invalid/setup", "setup_link_status": "ready"}
+    for reported, expected in (("sent", "sent"), ("failed", "failed"), (None, "not_requested"),
+                               ("<script>", "not_requested")):
+        body = dict(issued, setup_email_status=reported) if reported else dict(issued)
+        monkeypatch.setattr(directory, "urlopen", lambda request, timeout, item=body: Response(item))
+        result = directory.school_admin_request({"action": "provision", "school_id": "school-a",
+                                                 "send_setup_email": True})
+        assert result["setup_email_status"] == expected
+
+
 def test_known_conflict_does_not_echo_upstream_content(monkeypatch):
     monkeypatch.setattr(settings, "app_env", "test")
     monkeypatch.setattr(settings, "teacher_directory_url", "http://localhost:9999")

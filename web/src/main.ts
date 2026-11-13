@@ -86,7 +86,7 @@ interface AppState {
   schoolApplications: SchoolApplication[];
   schoolApplicationStatus: string;
   schoolApplicationsLoaded: boolean;
-  schoolApplicationSetup: { school: string; url: string } | null;
+  schoolApplicationSetup: { school: string; url: string; emailed: boolean } | null;
   gameReviewStatus: string;
   gameReviewsLoaded: boolean;
 
@@ -886,7 +886,9 @@ function renderSchoolApplicationsTab(): string {
     </p>
     ${setup ? `
       <div class="alert alert-info" role="status" style="margin-bottom: 12px;">
-        <p>${escapeHtml(setup.school)} 학교 관리자 비밀번호 설정 링크입니다. 신청자에게 안전하게 전달해 주세요. 화면을 벗어나면 다시 볼 수 없습니다.</p>
+        <p>${escapeHtml(setup.school)} 학교 관리자 비밀번호 설정 링크입니다. ${setup.emailed
+          ? '신청자에게 설정 메일을 보냈습니다. 메일이 오지 않았다고 하면 이 링크를 안전하게 전달해 주세요.'
+          : '설정 메일을 보내지 못했으니 신청자에게 안전하게 전달해 주세요.'} 화면을 벗어나면 다시 볼 수 없습니다.</p>
         <textarea id="school-app-setup-url" readonly rows="3" style="width: 100%;">${escapeHtml(setup.url)}</textarea>
       </div>` : ''}
     <div class="table-container">
@@ -1095,7 +1097,7 @@ function renderModalContent(): string {
   if (!state.activeModal) return '';
 
   if (state.activeModal === 'school_admins') {
-    const data: { school: School; admins: SchoolAdmin[]; hasMore: boolean; loading: boolean; busy: boolean; error: string; setupUrl: string } = state.modalData;
+    const data: { school: School; admins: SchoolAdmin[]; hasMore: boolean; loading: boolean; busy: boolean; error: string; setupUrl: string; setupEmailed?: boolean } = state.modalData;
     const rows = data.admins.map((item) => `
       <li><span class="school-admin-who">${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${item.state === 'active' ? '사용 중' : '해제됨'}</span>
         ${item.state === 'active' && state.admin?.permissions.includes('schools.write')
@@ -1109,7 +1111,9 @@ function renderModalContent(): string {
           ${data.error ? `<p role="alert">${escapeHtml(data.error)}</p>` : ''}
           ${data.loading ? '<p>목록을 불러오는 중입니다.</p>' : `<ul class="school-admin-list">${rows || '<li>지정된 관리자가 없습니다.</li>'}</ul>`}
           ${data.hasMore ? '<p>관리자가 100명을 넘어 일부만 표시됩니다.</p>' : ''}
-          ${data.setupUrl ? `<p>비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요. 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>` : ''}
+          ${data.setupUrl ? `<p>${data.setupEmailed
+            ? '비밀번호 설정 메일을 관리자 이메일로 보냈습니다. 메일이 오지 않았다면 아래 링크를 안전하게 전달해 주세요.'
+            : '설정 메일을 보내지 못했습니다. 아래 비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요.'} 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>` : ''}
           ${data.school.status === 'active' && state.admin?.permissions.includes('schools.write') ? `
             <form id="form-assign-school-admin">
               <div class="form-group"><label for="school-admin-name">관리자 이름</label><input id="school-admin-name" required maxlength="80"></div>
@@ -1768,10 +1772,11 @@ function attachDashboardEvents() {
     const name = (document.getElementById('school-admin-name') as HTMLInputElement).value.trim();
     const email = (document.getElementById('school-admin-email') as HTMLInputElement).value.trim();
     if (!confirm(`${data.school.name}의 학교 관리자로 ${name} (${email})을 지정할까요?`)) return;
-    data.busy = true; data.error = ''; data.setupUrl = ''; render();
+    data.busy = true; data.error = ''; data.setupUrl = ''; data.setupEmailed = false; render();
     try {
       const result = await assignSchoolAdmin(data.school.school_id, {name, email});
       data.setupUrl = result.setup_url || '';
+      data.setupEmailed = result.setup_email_status === 'sent';
       if (!data.setupUrl) data.error = '계정은 지정됐지만 설정 링크를 만들지 못했습니다. 같은 이메일로 다시 지정해 링크를 발급해 주세요.';
       try {
         const list = await fetchSchoolAdmins(data.school.school_id);
@@ -2035,10 +2040,13 @@ function attachDashboardEvents() {
       try {
         const result = await approveSchoolApplication(app.application_id, app.revision);
         const url = result.school_admin?.setup_url || '';
-        state.schoolApplicationSetup = url ? { school: app.school_name, url } : null;
-        state.infoMessage = url
-          ? `'${app.school_name}' 학교를 승인하고 학교 관리자를 지정했습니다.`
-          : `'${app.school_name}' 학교를 승인했습니다. 설정 링크를 만들지 못했으니 학교 관리 탭에서 같은 이메일로 다시 지정해 주세요.`;
+        const emailed = result.school_admin?.setup_email_status === 'sent';
+        state.schoolApplicationSetup = url ? { school: app.school_name, url, emailed } : null;
+        state.infoMessage = emailed
+          ? `'${app.school_name}' 학교를 승인하고, 신청자에게 비밀번호 설정 메일을 보냈습니다.`
+          : url
+            ? `'${app.school_name}' 학교를 승인하고 학교 관리자를 지정했습니다. 설정 메일은 보내지 못했으니 아래 링크를 전달해 주세요.`
+            : `'${app.school_name}' 학교를 승인했습니다. 설정 링크를 만들지 못했으니 학교 관리 탭에서 같은 이메일로 다시 지정해 주세요.`;
       } catch (err: any) {
         state.errorMessage = err.message || '학교 신청을 승인하지 못했습니다. 다시 시도하면 이미 만든 학교를 그대로 씁니다.';
       }
