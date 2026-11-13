@@ -19,6 +19,7 @@ import {
   SchoolMemberListResponse,
   SchoolListResponse,
   SessionResponse,
+  SchoolApplication,
 } from './types';
 
 let currentCsrfToken: string = '';
@@ -292,6 +293,28 @@ export async function getJoinRequest(requestId: string): Promise<JoinRequest> {
   return request<JoinRequest>(`/api/admin/join-requests/${requestId}`);
 }
 
+export async function fetchSchoolApplications(status: string): Promise<{ status: string; applications: SchoolApplication[] }> {
+  return request(`/api/admin/school-applications?status=${encodeURIComponent(status)}`);
+}
+export async function approveSchoolApplication(
+  id: string,
+  expectedRevision: number
+): Promise<{ application: SchoolApplication; school_admin: { admin_id?: string; setup_url?: string } }> {
+  return request(`/api/admin/school-applications/${encodeURIComponent(id)}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ expected_revision: expectedRevision }),
+  });
+}
+export async function rejectSchoolApplication(
+  id: string,
+  expectedRevision: number,
+  reason?: string
+): Promise<{ application: SchoolApplication }> {
+  return request(`/api/admin/school-applications/${encodeURIComponent(id)}/reject`, {
+    method: 'POST',
+    body: JSON.stringify({ expected_revision: expectedRevision, public_reason: reason || undefined }),
+  });
+}
 export async function fetchGameReviews(status: string): Promise<{ status: string; submissions: GameSubmission[] }> {
   return request(`/api/admin/game-reviews?status=${encodeURIComponent(status)}`);
 }

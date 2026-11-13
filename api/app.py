@@ -18,6 +18,7 @@ from api.routes import (
     schools_routes,
     school_admin_routes,
     school_admin_teacher_routes,
+    school_application_routes,
     teacher_application_routes,
 )
 
@@ -156,6 +157,7 @@ app.include_router(auth_routes.router)
 app.include_router(schools_routes.router)
 app.include_router(school_admin_routes.router)
 app.include_router(school_admin_teacher_routes.router)
+app.include_router(school_application_routes.router)
 app.include_router(invites_routes.router)
 app.include_router(join_requests_routes.router)
 app.include_router(memberships_routes.router)

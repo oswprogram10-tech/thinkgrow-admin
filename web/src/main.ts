@@ -11,6 +11,9 @@ import {
   fetchHealth,
   fetchInvitesForSchool,
   fetchJoinRequests,
+  fetchSchoolApplications,
+  approveSchoolApplication,
+  rejectSchoolApplication,
   fetchSchoolMembers,
   fetchSchoolAdmins,
   fetchSchools,
@@ -39,6 +42,7 @@ import {
   School,
   SchoolAdmin,
   SchoolMember,
+  SchoolApplication,
 } from './types';
 
 export function escapeHtml(text: string | null | undefined): string {
@@ -54,7 +58,7 @@ export function escapeHtml(text: string | null | undefined): string {
 interface AppState {
   admin: AdminProfile | null;
   health: HealthResponse | null;
-  activeTab: 'home' | 'schools' | 'invites' | 'join_requests' | 'game_reviews' | 'audit';
+  activeTab: 'home' | 'schools' | 'school_applications' | 'invites' | 'join_requests' | 'game_reviews' | 'audit';
   loading: boolean;
   loginError: string | null;
   infoMessage: string | null;
@@ -79,6 +83,10 @@ interface AppState {
 
   // Game review state (permission games.review)
   gameReviews: GameSubmission[];
+  schoolApplications: SchoolApplication[];
+  schoolApplicationStatus: string;
+  schoolApplicationsLoaded: boolean;
+  schoolApplicationSetup: { school: string; url: string } | null;
   gameReviewStatus: string;
   gameReviewsLoaded: boolean;
 
@@ -130,6 +138,10 @@ const state: AppState = {
   requestSchoolFilter: '',
 
   gameReviews: [],
+  schoolApplications: [],
+  schoolApplicationStatus: 'pending',
+  schoolApplicationsLoaded: false,
+  schoolApplicationSetup: null,
   gameReviewStatus: 'pending_review',
   gameReviewsLoaded: false,
 
@@ -227,6 +239,10 @@ async function refreshData() {
     state.joinRequests = reqRes.requests;
     state.pendingRequestsCount = reqRes.pending_count;
     if (audRes) state.auditEvents = audRes.events;
+    if (state.activeTab === 'school_applications' && canReadSchools()) {
+      state.schoolApplications = (await fetchSchoolApplications(state.schoolApplicationStatus)).applications;
+      state.schoolApplicationsLoaded = true;
+    }
     if (state.activeTab === 'game_reviews' && canReviewGames()) {
       state.gameReviews = (await fetchGameReviews(state.gameReviewStatus)).submissions;
       state.gameReviewsLoaded = true;
@@ -260,7 +276,7 @@ async function showTab(tab: AppState['activeTab']) {
   state.errorMessage = null;
   // The audit list is only fetched on its own tab; with nothing loaded yet an
   // instant render would show a misleading empty list, so wait for it.
-  if ((tab === 'audit' && state.auditEvents.length === 0) || (tab === 'game_reviews' && !state.gameReviewsLoaded)) {
+  if ((tab === 'audit' && state.auditEvents.length === 0) || (tab === 'game_reviews' && !state.gameReviewsLoaded) || (tab === 'school_applications' && !state.schoolApplicationsLoaded)) {
     await refreshData();
     render();
     return;
@@ -501,6 +517,9 @@ function renderDashboard() {
         <button class="tab-btn ${state.activeTab === 'schools' ? 'active' : ''}" data-tab="schools" role="tab" aria-selected="${state.activeTab === 'schools'}">
           학교 관리
         </button>
+        ${canReadSchools() ? `<button class="tab-btn ${state.activeTab === 'school_applications' ? 'active' : ''}" data-tab="school_applications" role="tab" aria-selected="${state.activeTab === 'school_applications'}">
+          학교 신청
+        </button>` : ''}
         <button class="tab-btn ${state.activeTab === 'invites' ? 'active' : ''}" data-tab="invites" role="tab" aria-selected="${state.activeTab === 'invites'}">
           초대 코드 관리
         </button>
@@ -536,6 +555,8 @@ function renderTabContent(): string {
       return renderSchoolsTab();
     case 'invites':
       return renderInvitesTab();
+    case 'school_applications':
+      return renderSchoolApplicationsTab();
     case 'join_requests':
       return renderJoinRequestsTab();
     case 'game_reviews':
@@ -804,6 +825,77 @@ function renderJoinRequestsTab(): string {
         </thead>
         <tbody>
           ${rows.length > 0 ? rows : `<tr><td colspan="7" class="empty-state">해당 조건의 가입 신청이 없습니다.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function canReadSchools(): boolean {
+  return !!state.admin?.permissions.includes('schools.read');
+}
+
+function canWriteSchools(): boolean {
+  return !!state.admin?.permissions.includes('schools.write');
+}
+
+const SCHOOL_APPLICATION_LABELS: Record<string, [string, string]> = {
+  pending: ['검토 대기', 'badge-pending'],
+  approved: ['승인됨', 'badge-approved'],
+  rejected: ['반려됨', 'badge-rejected'],
+};
+
+function renderSchoolApplicationsTab(): string {
+  const canWrite = canWriteSchools();
+  const rows = state.schoolApplications.map((app) => {
+    const [label, cls] = SCHOOL_APPLICATION_LABELS[app.status] || [app.status, 'badge-info'];
+    const pending = app.status === 'pending' && canWrite;
+    const reasonId = `school-app-reason-${escapeHtml(app.application_id)}`;
+    return `
+      <tr>
+        <td><strong>${escapeHtml(app.school_name)}</strong><br /><small>${escapeHtml(app.region)}${app.institution_code ? ` · ${escapeHtml(app.institution_code)}` : ''}</small></td>
+        <td>${escapeHtml(app.applicant_name)}<br /><small>${escapeHtml(app.applicant_email)}</small></td>
+        <td><span class="badge ${cls}">${escapeHtml(label)}</span>${app.school_id && app.status === 'pending' ? '<br /><small>학교 생성됨 · 관리자 발급 재시도 필요</small>' : ''}${app.public_reason ? `<br /><small>사유: ${escapeHtml(app.public_reason)}</small>` : ''}</td>
+        <td><small>${escapeHtml((app.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
+        <td>
+          ${pending ? `
+            <button class="btn btn-primary btn-sm btn-school-app-approve" data-id="${escapeHtml(app.application_id)}">승인</button>
+            ${app.school_id ? '' : `
+              <input type="text" id="${reasonId}" class="search-input" maxlength="500" placeholder="반려 사유(선택)" aria-label="반려 사유" style="margin-top: 6px;" />
+              <button class="btn btn-danger btn-sm btn-school-app-reject" data-id="${escapeHtml(app.application_id)}" style="margin-top: 6px;">반려</button>`}
+          ` : ''}
+        </td>
+      </tr>`;
+  }).join('');
+  const option = (value: string, label: string) =>
+    `<option value="${value}" ${state.schoolApplicationStatus === value ? 'selected' : ''}>${label}</option>`;
+  const setup = state.schoolApplicationSetup;
+  return `
+    <div class="action-bar">
+      <div class="filter-group">
+        <select id="school-app-status" class="select-input" aria-label="신청 상태">
+          ${option('pending', '검토 대기')}
+          ${option('approved', '승인됨')}
+          ${option('rejected', '반려됨')}
+        </select>
+        <button class="btn btn-secondary btn-sm" id="btn-filter-school-apps">불러오기</button>
+      </div>
+    </div>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+      학교가 신청한 이용 신청입니다. 승인하면 학교를 만들고 신청자를 학교 관리자로 지정합니다. 학교 관리자는 교사 가입을 직접 승인합니다. 학교 삭제는 학교 관리 탭에서 상태를 "보관됨"으로 바꾸면 됩니다.
+    </p>
+    ${setup ? `
+      <div class="alert alert-info" role="status" style="margin-bottom: 12px;">
+        <p>${escapeHtml(setup.school)} 학교 관리자 비밀번호 설정 링크입니다. 신청자에게 안전하게 전달해 주세요. 화면을 벗어나면 다시 볼 수 없습니다.</p>
+        <textarea id="school-app-setup-url" readonly rows="3" style="width: 100%;">${escapeHtml(setup.url)}</textarea>
+      </div>` : ''}
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr><th>학교</th><th>신청자(학교 관리자)</th><th>상태</th><th>신청 일시</th><th>처리</th></tr>
+        </thead>
+        <tbody>
+          ${rows || `<tr><td colspan="5" class="empty-state">해당 상태의 학교 신청이 없습니다.</td></tr>`}
         </tbody>
       </table>
     </div>
@@ -1926,6 +2018,50 @@ function attachDashboardEvents() {
       }
     });
   }
+
+  // School applications: filter, approve, reject
+  document.getElementById('btn-filter-school-apps')?.addEventListener('click', async () => {
+    state.schoolApplicationStatus = (document.getElementById('school-app-status') as HTMLSelectElement).value;
+    state.schoolApplicationSetup = null;
+    await refreshData();
+    render();
+  });
+  document.querySelectorAll('.btn-school-app-approve').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      const id = (e.currentTarget as HTMLElement).dataset.id;
+      const app = state.schoolApplications.find((row) => row.application_id === id);
+      if (!app) return;
+      (e.currentTarget as HTMLButtonElement).disabled = true;
+      try {
+        const result = await approveSchoolApplication(app.application_id, app.revision);
+        const url = result.school_admin?.setup_url || '';
+        state.schoolApplicationSetup = url ? { school: app.school_name, url } : null;
+        state.infoMessage = url
+          ? `'${app.school_name}' 학교를 승인하고 학교 관리자를 지정했습니다.`
+          : `'${app.school_name}' 학교를 승인했습니다. 설정 링크를 만들지 못했으니 학교 관리 탭에서 같은 이메일로 다시 지정해 주세요.`;
+      } catch (err: any) {
+        state.errorMessage = err.message || '학교 신청을 승인하지 못했습니다. 다시 시도하면 이미 만든 학교를 그대로 씁니다.';
+      }
+      await refreshData();
+      render();
+    });
+  });
+  document.querySelectorAll('.btn-school-app-reject').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      const id = (e.currentTarget as HTMLElement).dataset.id;
+      const app = state.schoolApplications.find((row) => row.application_id === id);
+      if (!app) return;
+      const reason = (document.getElementById(`school-app-reason-${app.application_id}`) as HTMLInputElement | null)?.value.trim();
+      try {
+        await rejectSchoolApplication(app.application_id, app.revision, reason || undefined);
+        state.infoMessage = `'${app.school_name}' 학교 신청을 반려했습니다.`;
+      } catch (err: any) {
+        state.errorMessage = err.message || '학교 신청을 반려하지 못했습니다.';
+      }
+      await refreshData();
+      render();
+    });
+  });
 
   // Game reviews: filter, open detail, decide
   document.getElementById('btn-filter-game-reviews')?.addEventListener('click', async () => {
