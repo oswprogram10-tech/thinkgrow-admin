@@ -1,6 +1,5 @@
 import {
   ApiError,
-  approveJoinRequest,
   assignSchoolAdmin,
   commitMembershipLink,
   createSchool,
@@ -19,9 +18,7 @@ import {
   logoutAdminSession,
   pingServer,
   previewMembershipLink,
-  rejectJoinRequest,
   revokeInvite,
-  revokeJoinRequestApproval,
   rotateInvite,
   updateSchool,
   deactivateSchoolAdmin,
@@ -766,7 +763,7 @@ function renderJoinRequestsTab(): string {
         <td><small>${escapeHtml(req.created_at.slice(0, 16).replace('T', ' '))}</small></td>
         <td>
           <button class="btn btn-primary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">
-            ${req.status === 'pending' ? '심사하기' : '상세보기'}
+            상세보기
           </button>
         </td>
       </tr>
@@ -1187,14 +1184,12 @@ function renderModalContent(): string {
 
   if (state.activeModal === 'review_request') {
     const req: JoinRequest = state.modalData;
-    const isPending = req.status === 'pending';
-    const isApproved = req.status === 'approved';
 
     return `
       <div class="modal-backdrop">
         <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
           <div class="modal-header">
-            <h3 id="modal-title">교사 가입 신청 심사</h3>
+            <h3 id="modal-title">교사 가입 신청 상세</h3>
             <button class="modal-close" id="modal-close-btn">&times;</button>
           </div>
           <div class="modal-body">
@@ -1207,50 +1202,9 @@ function renderModalContent(): string {
               ${req.public_reason ? `<div>공개 사유: ${escapeHtml(req.public_reason)}</div>` : ''}
             </div>
 
-            ${isPending ? `
-              <div style="margin-top: 10px;">
-                <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px;">1. 가입 승인 (정원 1석 예약)</h4>
-                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
-                  승인 시 학교 초대 코드의 예약 잔여석(capacity)이 원자적으로 1석 배정되며, 교사가 비밀번호를 설정할 수 있는 유효기간이 부여됩니다.
-                </p>
-                <div class="form-group">
-                  <label for="approve-days">승인 유효 기간 (일수, 기본 7일)</label>
-                  <input type="number" id="approve-days" value="7" min="1" max="30" />
-                </div>
-                <button class="btn btn-primary" id="btn-do-approve" style="margin-top: 8px;">
-                  신청 승인 (1석 정원 예약)
-                </button>
-              </div>
-
-              <hr style="border: none; border-top: 1px solid var(--border); margin: 16px 0;" />
-
-              <div>
-                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--tg-danger); margin-bottom: 8px;">2. 신청 반려</h4>
-                <div class="form-group">
-                  <label for="reject-public-reason">신청자 공개 사유 (선택, 교사에게 표시됨)</label>
-                  <input type="text" id="reject-public-reason" placeholder="예: 소속 학교 재직 증명 불일치" maxlength="500" />
-                </div>
-                <div class="form-group" style="margin-top: 8px;">
-                  <label for="reject-internal-note">관리자 내부 심사 메모 (엄격 비공개, 교사에게 비노출)</label>
-                  <textarea id="reject-internal-note" class="search-input" rows="2" placeholder="관리자 내부 검토 기록" maxlength="2000"></textarea>
-                </div>
-                <button class="btn btn-danger" id="btn-do-reject" style="margin-top: 8px;">
-                  신청 반려 처리
-                </button>
-              </div>
-            ` : ''}
-
-            ${isApproved ? `
-              <div style="margin-top: 10px; background: var(--tg-danger-soft); padding: 14px; border-radius: var(--radius); border: 1px solid var(--danger-border);">
-                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--tg-danger); margin-bottom: 6px;">승인 취소 (예약 정원 해제)</h4>
-                <p style="font-size: 0.85rem; color: var(--tg-danger); margin-bottom: 12px;">
-                  아직 가입을 완료하지 않은 승인 상태를 취소합니다. 배정되었던 1석의 예약 정원이 즉시 회수되어 다른 신청자에게 제공될 수 있습니다.
-                </p>
-                <button class="btn btn-danger" id="btn-do-revoke-app">
-                  승인 취소 및 정원 해제
-                </button>
-              </div>
-            ` : ''}
+            <p style="margin-top: 12px; font-size: 0.85rem; color: var(--text-muted);">
+              교사 가입 신청의 승인·반려·승인 취소는 해당 학교의 학교 관리자가 학교 관리자 화면에서 합니다. 이 화면에서는 진행 상황만 볼 수 있습니다.
+            </p>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" id="modal-close-bottom-btn">닫기</button>
@@ -2020,76 +1974,6 @@ function attachDashboardEvents() {
   document.getElementById('btn-game-reject')?.addEventListener('click', () => decideGame('reject', 'game-reject-reason'));
   document.getElementById('btn-game-revoke')?.addEventListener('click', () => decideGame('revoke', 'game-revoke-reason'));
 
-  // Action: Approve Join Request
-  const doApproveBtn = document.getElementById('btn-do-approve');
-  if (doApproveBtn) {
-    doApproveBtn.addEventListener('click', async () => {
-      const req: JoinRequest = state.modalData;
-      const daysInput = document.getElementById('approve-days') as HTMLInputElement;
-      const days = parseInt(daysInput.value || '7', 10);
-
-      try {
-        await approveJoinRequest(req.request_id, {
-          expected_revision: req.revision,
-          approval_days: days,
-        });
-        state.infoMessage = `'${req.name}' 교사의 가입 신청이 승인되었습니다. (정원 1석 예약 완료)`;
-        closeModal();
-        await refreshData();
-        render();
-      } catch (err: any) {
-        state.errorMessage = err.message || '가입 승인 처리에 실패했습니다. (정원 초과 또는 버전 충돌일 수 있습니다.)';
-        render();
-      }
-    });
-  }
-
-  // Action: Reject Join Request
-  const doRejectBtn = document.getElementById('btn-do-reject');
-  if (doRejectBtn) {
-    doRejectBtn.addEventListener('click', async () => {
-      const req: JoinRequest = state.modalData;
-      const publicReason = (document.getElementById('reject-public-reason') as HTMLInputElement).value.trim();
-      const internalNote = (document.getElementById('reject-internal-note') as HTMLTextAreaElement).value.trim();
-
-      try {
-        await rejectJoinRequest(req.request_id, {
-          expected_revision: req.revision,
-          public_reason: publicReason || undefined,
-          internal_note: internalNote || undefined,
-        });
-        state.infoMessage = `'${req.name}' 교사의 가입 신청이 반려되었습니다.`;
-        closeModal();
-        await refreshData();
-        render();
-      } catch (err: any) {
-        state.errorMessage = err.message || '가입 반려 처리에 실패했습니다.';
-        render();
-      }
-    });
-  }
-
-  // Action: Revoke Approval
-  const doRevokeAppBtn = document.getElementById('btn-do-revoke-app');
-  if (doRevokeAppBtn) {
-    doRevokeAppBtn.addEventListener('click', async () => {
-      const req: JoinRequest = state.modalData;
-      if (confirm('이 교사의 가입 승인을 취소하고 예약된 정원 1석을 즉시 해제하시겠습니까?')) {
-        try {
-          await revokeJoinRequestApproval(req.request_id, {
-            expected_revision: req.revision,
-          });
-          state.infoMessage = `'${req.name}' 교사의 승인이 취소되고 예약석이 해제되었습니다.`;
-          closeModal();
-          await refreshData();
-          render();
-        } catch (err: any) {
-          state.errorMessage = err.message || '승인 취소 처리에 실패했습니다.';
-          render();
-        }
-      }
-    });
-  }
 }
 
 // Start app

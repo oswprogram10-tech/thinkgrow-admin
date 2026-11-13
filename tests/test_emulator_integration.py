@@ -394,7 +394,7 @@ def test_live_demo_emulator_stage2_lifecycle():
             })
 
             # 4. AT06 & AT19: Approve join request in live Firestore transaction
-            res_approve = client.post(f"/api/admin/join-requests/{req_id}/approve", json={"expected_revision": 1}, headers=headers)
+            res_approve = client.post(f"/api/internal/school-admin/join-requests/{req_id}/approve", json={"expected_revision": 1, "school_id": sch_a_id, "school_admin_id": "sa_emulator"}, headers=headers)
             assert res_approve.status_code == 200
             approved_data = res_approve.json()
             assert approved_data["status"] == "approved"
@@ -416,7 +416,7 @@ def test_live_demo_emulator_stage2_lifecycle():
             assert old_inv_doc["status"] == "revoked"
 
             # 6. AT19: Revoke approval -> capacity is decremented
-            res_revoke_app = client.post(f"/api/admin/join-requests/{req_id}/revoke-approval", json={"expected_revision": approved_data["revision"]}, headers=headers)
+            res_revoke_app = client.post(f"/api/internal/school-admin/join-requests/{req_id}/revoke-approval", json={"expected_revision": approved_data["revision"], "school_id": sch_a_id, "school_admin_id": "sa_emulator"}, headers=headers)
             assert res_revoke_app.status_code == 200
             assert res_revoke_app.json()["status"] == "revoked"
 
@@ -573,8 +573,8 @@ def test_live_emulator_parallel_last_seat_competition():
         def _attempt_approve(client_tuple):
             client, headers, req_id = client_tuple
             return client.post(
-                f"/api/admin/join-requests/{req_id}/approve",
-                json={"expected_revision": 1},
+                f"/api/internal/school-admin/join-requests/{req_id}/approve",
+                json={"expected_revision": 1, "school_id": sch_id, "school_admin_id": "sa_emulator"},
                 headers=headers,
             )
 

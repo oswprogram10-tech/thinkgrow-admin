@@ -60,12 +60,12 @@ stateDiagram-v2
 | 시작 상태 | 목표 상태 | 트리거 및 실행 주체 | 정원(Capacity) 변화 | 선결 조건 및 동작 |
 |---|---|---|---|---|
 | `[*] (미존재)` | `pending` | 교사 가입 신청 제출 (교사 API) | 변화 없음 | 학교 상태 `active`, 초대 코드 상태 `active` 및 잔여 정원 존재 확인. Auth 계정 미생성. `applicant_key_hash` 저장. |
-| `pending` | `approved` | 관리자 승인 (`join_requests.decide`) | `reserved_uses + 1` | `successful_uses + reserved_uses < max_uses` 확인 필수. `approval_revision` 부여, `approval_expires_at` 설정. |
-| `pending` | `rejected` | 관리자 반려 (`join_requests.decide`) | 변화 없음 | `public_reason` 기록 (신청자 확인 가능). `internal_note` 분리 보관. |
+| `pending` | `approved` | 학교 관리자 승인 (교사 서비스 경유) | `reserved_uses + 1` | `successful_uses + reserved_uses < max_uses` 확인 필수. `approval_revision` 부여, `approval_expires_at` 설정. |
+| `pending` | `rejected` | 학교 관리자 반려 (교사 서비스 경유) | 변화 없음 | `public_reason` 기록 (신청자 확인 가능). `internal_note` 분리 보관. |
 | `pending` | `withdrawn` | 신청자 본인 취소 (교사 API) | 변화 없음 | `request_id` + 올바른 `applicant_key` 일치 확인. |
 | `pending` | `expired` | 시스템 정리 스케줄러 | 변화 없음 | `request_expires_at < now` 도달 시 전이. |
 | `approved` | `completing` | 교사 비밀번호 설정 및 가입 완료 호출 | 변화 없음 (이미 예약됨) | `approval_revision`, `applicant_key`, 만료 여부 확인. `schoolSignupRequests` 멱등 작업 잠금 생성. |
-| `approved` | `revoked` | 관리자 승인 취소 (`join_requests.decide`) | `reserved_uses - 1` | 계정 생성이 시작되기 전(`completing` 이전)에만 가능. |
+| `approved` | `revoked` | 학교 관리자 승인 취소 (교사 서비스 경유) | `reserved_uses - 1` | 계정 생성이 시작되기 전(`completing` 이전)에만 가능. |
 | `approved` | `withdrawn` | 신청자 본인 취소 (교사 API) | `reserved_uses - 1` | 계정 생성 시작 전에만 가능. |
 | `approved` | `expired` | 시스템 정리 스케줄러 | `reserved_uses - 1` | `approval_expires_at < now` 도달 시 전이. |
 | `completing` | `completed` | 계정 생성 트랜잭션 성공 | `reserved_uses - 1`<br>`successful_uses + 1` | Firebase Auth 생성 + `teachers` 생성 + `schoolMemberships` 생성이 단일 원자적 흐름으로 완료됨. |

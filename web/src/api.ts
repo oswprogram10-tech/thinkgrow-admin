@@ -292,47 +292,6 @@ export async function getJoinRequest(requestId: string): Promise<JoinRequest> {
   return request<JoinRequest>(`/api/admin/join-requests/${requestId}`);
 }
 
-export async function approveJoinRequest(
-  requestId: string,
-  data: {
-    expected_revision: number;
-    approval_days?: number;
-    request_id?: string;
-  }
-): Promise<JoinRequest> {
-  return request<JoinRequest>(`/api/admin/join-requests/${requestId}/approve`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function rejectJoinRequest(
-  requestId: string,
-  data: {
-    expected_revision: number;
-    public_reason?: string;
-    internal_note?: string;
-  }
-): Promise<JoinRequest> {
-  return request<JoinRequest>(`/api/admin/join-requests/${requestId}/reject`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function revokeJoinRequestApproval(
-  requestId: string,
-  data: {
-    expected_revision: number;
-  }
-): Promise<JoinRequest> {
-  return request<JoinRequest>(`/api/admin/join-requests/${requestId}/revoke-approval`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-// Game review API (permission games.review)
 export async function fetchGameReviews(status: string): Promise<{ status: string; submissions: GameSubmission[] }> {
   return request(`/api/admin/game-reviews?status=${encodeURIComponent(status)}`);
 }

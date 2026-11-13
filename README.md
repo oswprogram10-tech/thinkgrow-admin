@@ -153,6 +153,10 @@ cd C:/Users/oswtv/Documents/Codex/thinkgrow-admin
 
 교사가 온라인에 제출한 정적 게임의 승인·거절·승인 철회는 `games.review` 권한이 있는 관리자가 "게임 검토" 탭에서 합니다. 이 사이트는 교사 서비스의 `POST /api/internal/admin/game-reviews`를 관리자 API의 Cloud Run 서비스 계정 인증으로 부르고, 검토한 관리자의 UID를 함께 보냅니다. 결정(승인·거절·철회)은 최근 로그인을 요구하고 `adminAuditLogs`에 시작·실패·성공이 남습니다. 기존 관리자 계정에는 이 권한이 자동으로 생기지 않으므로 `provision_admin.py --permissions`로 추가해야 합니다. 관리자가 교사 계정과 같은 Firebase 계정으로 직접 제출한 게임은 검토할 수 없습니다.
 
+### 교사 가입 승인은 학교 관리자가 합니다
+
+교사 가입 신청의 승인·반려·승인 취소와 교사 소속 정지는 각 학교의 학교 관리자가 교사 서비스의 학교 관리자 화면에서 합니다. 교사 서비스가 서비스 계정 인증으로 `POST /api/internal/school-admin/...`를 부르고, 신청이나 소속이 그 학교 것이 아니면 찾을 수 없다고 답합니다. 결정한 사람은 `school_admin:<학교 관리자 ID>`로 기록됩니다. 운영자는 "가입 요청함"에서 진행 상황만 볼 수 있고, `join_requests.decide` 권한은 더 이상 쓰이지 않습니다.
+
 ---
 
 ## 8. 보안 및 설계 원칙
