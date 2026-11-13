@@ -59,6 +59,7 @@ export interface SchoolAdminAssignment {
   state: string;
   setup_url: string | null;
   setup_link_status: string;
+  setup_email_status?: 'sent' | 'failed' | 'not_requested';
 }
 
 export interface SchoolListResponse {

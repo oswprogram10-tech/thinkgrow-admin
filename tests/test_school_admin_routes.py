@@ -34,6 +34,7 @@ def test_assignment_lists_and_deactivates_with_audit(authed_client, mock_db, mon
     assert assigned.status_code == 200
     assert assigned.json()["setup_url"].endswith("secret-setup-link")
     assert calls[-1]["school_name"] == "합성 학교"
+    assert calls[-1]["send_setup_email"] is True
     assert "no-store" in assigned.headers["cache-control"]
     disabled = authed_client.post(base + "/test-admin/deactivate", json={})
     assert disabled.status_code == 200

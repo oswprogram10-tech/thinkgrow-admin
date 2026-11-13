@@ -299,7 +299,7 @@ export async function fetchSchoolApplications(status: string): Promise<{ status:
 export async function approveSchoolApplication(
   id: string,
   expectedRevision: number
-): Promise<{ application: SchoolApplication; school_admin: { admin_id?: string; setup_url?: string } }> {
+): Promise<{ application: SchoolApplication; school_admin: { admin_id?: string; setup_url?: string; setup_email_status?: string } }> {
   return request(`/api/admin/school-applications/${encodeURIComponent(id)}/approve`, {
     method: 'POST',
     body: JSON.stringify({ expected_revision: expectedRevision }),
