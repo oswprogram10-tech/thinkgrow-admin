@@ -14,8 +14,9 @@ const { join, resolve, basename, dirname, extname } = require('node:path');
 
 const root = resolve(__dirname, '..');
 const dist = join(root, 'web', 'dist');
-const out = join(root, 'docs', 'ui-screens', 'UI-ADM-01');
-const screens = ['login', 'home', 'schools', 'invites', 'join-requests', 'audit', 'modal-school-admins'];
+const out = join(root, 'docs', 'ui-screens', 'ADM-ROOM-01');
+const screens = ['login', 'home', 'schools', 'invites', 'join-requests', 'school-applications',
+  'game-reviews', 'audit', 'modal-school-admins'];
 const widths = [1280, 390];
 const edge = join(process.env['ProgramFiles(x86)'] || 'C:/Program Files (x86)',
   'Microsoft/Edge/Application/msedge.exe');
@@ -42,6 +43,28 @@ const joinRequests = [
   { request_id: 'synthetic-request-2', name: '합성 교사 둘', email: 'teacher2@example.invalid',
     school_id: school.school_id, school_name: school.name, status: 'approved', invite_generation: 3,
     revision: 2, created_at: '2026-11-02T15:10:00Z' },
+];
+
+const schoolApplications = [
+  { application_id: 'synthetic-application-1', school_name: '합성중앙초등학교', region: '부산광역시',
+    institution_code: 'C200000002', applicant_name: '합성 신청자', applicant_email: 'applicant@example.invalid',
+    status: 'pending', school_id: null, school_admin_id: null, public_reason: null, decided_at: null,
+    revision: 1, created_at: '2026-11-23T08:40:00Z' },
+];
+
+const gameReviews = [
+  { id: 'synthetic-game-1', title: '합성 구구단 놀이', version: '1.0.0', category: '수학 · 3학년',
+    description: '합성 설명', status: 'pending_review', visibility: 'public',
+    created_at: '2026-11-22T11:05:00Z', updated_at: null, reviewed_at: null, rejection_reason: null,
+    revoked_at: null, revoke_reason: null, package_hash: null, package_bytes: 204800, unpacked_bytes: null,
+    file_count: 6, entry_file: 'index.html', signature_status: null, local_compat: { compatible: true },
+    marketplace_shared: false, marketplace_share_id: null, can_review: true },
+  { id: 'synthetic-game-2', title: '합성 날씨 퀴즈', version: '0.9.1', category: '과학 · 4학년',
+    description: '합성 설명', status: 'pending_review', visibility: 'private',
+    created_at: '2026-11-23T14:20:00Z', updated_at: null, reviewed_at: null, rejection_reason: null,
+    revoked_at: null, revoke_reason: null, package_hash: null, package_bytes: 512000, unpacked_bytes: null,
+    file_count: 9, entry_file: 'index.html', signature_status: null, local_compat: null,
+    marketplace_shared: false, marketplace_share_id: null, can_review: true },
 ];
 
 const auditEvents = [
@@ -119,7 +142,7 @@ function createMockServer(state) {
       json(response, 200, {
         admin: {
           uid: 'synthetic-operator-uid', email: 'operator@example.invalid',
-          permissions: ['schools.read', 'schools.write'],
+          permissions: ['schools.read', 'schools.write', 'games.review'],
         },
         csrf_token: 'synthetic-csrf',
       });
@@ -135,6 +158,14 @@ function createMockServer(state) {
     }
     if (pathname === '/api/admin/join-requests') {
       json(response, 200, { requests: joinRequests, pending_count: 1 });
+      return;
+    }
+    if (pathname === '/api/admin/school-applications') {
+      json(response, 200, { status: url.searchParams.get('status') || 'pending', applications: schoolApplications });
+      return;
+    }
+    if (pathname === '/api/admin/game-reviews') {
+      json(response, 200, { status: url.searchParams.get('status') || 'pending_review', submissions: gameReviews });
       return;
     }
     if (pathname === '/api/admin/audit-events') {
@@ -208,6 +239,7 @@ async function main() {
     await waitFor('!!document.querySelector(".tab-nav")');
     if (name === 'home') {
       await waitFor('!!document.querySelector(".card-grid")');
+      await waitFor('document.querySelectorAll(".tab-btn .count").length >= 3');
     } else if (name === 'schools') {
       await clickTab('schools');
       await waitFor('!!document.getElementById("school-search-input")');
@@ -217,6 +249,12 @@ async function main() {
     } else if (name === 'join-requests') {
       await clickTab('join_requests');
       await waitFor('!!document.getElementById("req-status-select")');
+    } else if (name === 'school-applications') {
+      await clickTab('school_applications');
+      await waitFor('!!document.getElementById("school-app-status")');
+    } else if (name === 'game-reviews') {
+      await clickTab('game_reviews');
+      await waitFor('!!document.getElementById("game-review-status")');
     } else if (name === 'audit') {
       await clickTab('audit');
       await waitFor('!!document.getElementById("audit-action-select")');

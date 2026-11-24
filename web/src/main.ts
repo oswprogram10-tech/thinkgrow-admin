@@ -30,7 +30,7 @@ import {
 import { createSessionActivity } from './session-activity';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
-import { bindThemeToggle, themeToggleHtml } from './theme';
+import { bindThemeToggle, getTheme, themeToggleHtml } from './theme';
 import {
   AdminProfile,
   AuditEvent,
@@ -78,6 +78,9 @@ interface AppState {
   // Join Requests state
   joinRequests: JoinRequest[];
   pendingRequestsCount: number;
+  // Home counts: filled while the home view loads and kept when a request fails.
+  pendingSchoolApplicationsCount: number;
+  pendingGameReviewsCount: number;
   requestStatusFilter: string;
   requestSchoolFilter: string;
 
@@ -134,6 +137,8 @@ const state: AppState = {
 
   joinRequests: [],
   pendingRequestsCount: 0,
+  pendingSchoolApplicationsCount: 0,
+  pendingGameReviewsCount: 0,
   requestStatusFilter: '',
   requestSchoolFilter: '',
 
@@ -220,7 +225,10 @@ async function refreshData() {
     // The lists do not depend on each other, so they load at the same time.
     // Only the invite list waits when no school is selected yet.
     const invitesSchoolId = state.selectedSchoolId;
-    const [schoolRes, reqRes, audRes, invRes] = await Promise.all([
+    // The home view shows how many applications and games wait, so it asks for
+    // those two pending lists too. A failed count request only keeps the old number.
+    const onHome = state.activeTab === 'home';
+    const [schoolRes, reqRes, audRes, invRes, homeApps, homeGames] = await Promise.all([
       fetchSchools({
         search: state.schoolSearch,
         status: state.schoolStatusFilter || undefined,
@@ -233,19 +241,29 @@ async function refreshData() {
         ? fetchAuditEvents({ action: state.auditActionFilter || undefined })
         : Promise.resolve(null),
       invitesSchoolId ? fetchInvitesForSchool(invitesSchoolId) : Promise.resolve(null),
+      onHome && canReadSchools() ? fetchSchoolApplications('pending').catch(() => null) : Promise.resolve(null),
+      onHome && canReviewGames() ? fetchGameReviews('pending_review').catch(() => null) : Promise.resolve(null),
     ]);
 
     state.schools = schoolRes.schools;
     state.joinRequests = reqRes.requests;
     state.pendingRequestsCount = reqRes.pending_count;
     if (audRes) state.auditEvents = audRes.events;
+    if (homeApps) state.pendingSchoolApplicationsCount = homeApps.applications.length;
+    if (homeGames) state.pendingGameReviewsCount = homeGames.submissions.length;
     if (state.activeTab === 'school_applications' && canReadSchools()) {
       state.schoolApplications = (await fetchSchoolApplications(state.schoolApplicationStatus)).applications;
       state.schoolApplicationsLoaded = true;
+      if (state.schoolApplicationStatus === 'pending') {
+        state.pendingSchoolApplicationsCount = state.schoolApplications.length;
+      }
     }
     if (state.activeTab === 'game_reviews' && canReviewGames()) {
       state.gameReviews = (await fetchGameReviews(state.gameReviewStatus)).submissions;
       state.gameReviewsLoaded = true;
+      if (state.gameReviewStatus === 'pending_review') {
+        state.pendingGameReviewsCount = state.gameReviews.length;
+      }
     }
 
     if (!state.selectedSchoolId && state.schools.length > 0) {
@@ -393,9 +411,7 @@ function renderLogin() {
     ? `<div class="alert alert-info">${escapeHtml(state.infoMessage)}</div>`
     : '';
 
-  const envBadge = state.health
-    ? `<span class="badge badge-info">${escapeHtml(state.health.app_env)}</span>`
-    : '';
+  const envBadge = envBadgeHtml();
 
   appContainer.innerHTML = `
     <div class="auth-shell">
@@ -406,7 +422,7 @@ function renderLogin() {
       <div class="auth-container">
         <div class="auth-card">
           <div class="auth-header">
-            <h1>생각쑥쑥 관리자 로그인 ${envBadge}</h1>
+            <h1>생각쑥쑥 관리실 ${envBadge}</h1>
             <p>학교 및 가입 초대 코드 관리 전용 시스템 (2단계)</p>
           </div>
           ${alertHtml}
@@ -470,74 +486,93 @@ function renderLogin() {
   });
 }
 
+interface TabDef {
+  id: AppState['activeTab'];
+  label: string;
+  count: number;
+  show: boolean;
+}
+
+// The order here is the order of the bottom room strip (and, later, of the walls).
+function tabDefinitions(): TabDef[] {
+  return [
+    { id: 'home', label: '홈', count: 0, show: true },
+    { id: 'join_requests', label: '가입 요청', count: state.pendingRequestsCount, show: true },
+    { id: 'school_applications', label: '학교 신청', count: state.pendingSchoolApplicationsCount, show: canReadSchools() },
+    { id: 'game_reviews', label: '게임 검토', count: state.pendingGameReviewsCount, show: canReviewGames() },
+    { id: 'schools', label: '학교', count: 0, show: true },
+    { id: 'invites', label: '초대 코드', count: 0, show: true },
+    { id: 'audit', label: '감사 이력', count: 0, show: true },
+  ];
+}
+
+function pendingTotal(): number {
+  return state.pendingRequestsCount
+    + (canReadSchools() ? state.pendingSchoolApplicationsCount : 0)
+    + (canReviewGames() ? state.pendingGameReviewsCount : 0);
+}
+
+const SPROUT_ICON = `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+  <path d="M4 25h24"/><path d="M8 25a8 8 0 0 1 16 0"/><path d="M16 21v-7"/>
+  <path d="M16 15c-4 0-6.5-2.5-6.5-6 3.6 0 6.5 2.2 6.5 6Z" fill="currentColor" fill-opacity=".18"/>
+  <path d="M16 13.5c0-3.6 2.5-6.5 6.8-6.5 0 3.8-2.8 6.5-6.8 6.5Z" fill="currentColor" fill-opacity=".18"/>
+</svg>`;
+
+const LOGOUT_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>`;
+
+// "시험 서버" / "로컬" badge. The production console shows none.
+function envBadgeHtml(): string {
+  const env = state.health?.app_env;
+  if (!env || env === 'production') return '';
+  return `<span class="env">${env === 'development' ? '로컬' : '시험 서버'}</span>`;
+}
+
 function renderDashboard() {
   if (!state.admin) return;
 
-  const envBadge = state.health
-    ? `<span class="badge badge-info">${escapeHtml(state.health.app_env)}</span>`
-    : '';
-
   const safeEmail = escapeHtml(state.admin.email);
-  const safeUidPrefix = escapeHtml(state.admin.uid.slice(0, 8));
 
   const alertHtml = state.infoMessage
-    ? `<div class="alert alert-info" style="margin-bottom: 20px;">
+    ? `<div class="alert alert-info">
         ${escapeHtml(state.infoMessage)}
-        <button class="btn btn-sm btn-secondary" style="margin-left: 10px;" id="clear-info-btn">닫기</button>
+        <button class="btn btn-sm btn-secondary" id="clear-info-btn">닫기</button>
       </div>`
     : '';
 
-  const pendingBadge = state.pendingRequestsCount > 0
-    ? `<span class="badge-count">${state.pendingRequestsCount}</span>`
-    : '';
+  const tabsHtml = tabDefinitions().filter((tab) => tab.show).map((tab) => {
+    const active = state.activeTab === tab.id;
+    const ariaLabel = tab.count > 0 ? `${tab.label}, ${tab.count}건 대기` : tab.label;
+    return `<button type="button" class="tab-btn ${active ? 'active' : ''}" data-tab="${tab.id}" role="tab" aria-selected="${active}" aria-controls="tab-content" aria-label="${escapeHtml(ariaLabel)}" tabindex="${active ? 0 : -1}">${tab.label}${tab.count > 0 ? ` <span class="count" aria-hidden="true">${tab.count}</span>` : ''}</button>`;
+  }).join('');
+
+  // Re-drawing the page must not drop keyboard focus from the room strip.
+  const focused = document.activeElement instanceof HTMLElement ? document.activeElement.closest('.tab-btn') : null;
+  const focusedTab = focused?.getAttribute('data-tab') || null;
 
   appContainer.innerHTML = `
     <header class="navbar">
-      <div class="nav-brand">
-        <h2>생각쑥쑥 관리자 콘솔</h2>
-        ${envBadge}
-        <span class="badge badge-active">2단계 완성 (학교·초대코드·가입심사)</span>
+      <div class="brand">
+        ${SPROUT_ICON}
+        <h1 class="brand-title">생각쑥쑥 관리실</h1>
       </div>
       <div class="nav-user">
-        <div class="user-info">
-          <div class="user-email">${safeEmail}</div>
-          <div class="user-role">UID: ${safeUidPrefix}...</div>
-        </div>
+        ${envBadgeHtml()}
+        <span class="user-email" title="${safeEmail}">${safeEmail}</span>
         ${themeToggleHtml()}
-        <button id="logout-btn" class="btn btn-secondary">로그아웃</button>
+        <button id="logout-btn" class="btn btn-secondary" type="button" aria-label="로그아웃">${LOGOUT_ICON}<span class="logout-label">로그아웃</span></button>
       </div>
     </header>
 
     <main class="dashboard-main">
       ${alertHtml}
-      <nav class="tab-nav" role="tablist" aria-label="관리자 화면">
-        <button class="tab-btn ${state.activeTab === 'home' ? 'active' : ''}" data-tab="home" role="tab" aria-selected="${state.activeTab === 'home'}">
-          관리 홈
-        </button>
-        <button class="tab-btn ${state.activeTab === 'schools' ? 'active' : ''}" data-tab="schools" role="tab" aria-selected="${state.activeTab === 'schools'}">
-          학교 관리
-        </button>
-        ${canReadSchools() ? `<button class="tab-btn ${state.activeTab === 'school_applications' ? 'active' : ''}" data-tab="school_applications" role="tab" aria-selected="${state.activeTab === 'school_applications'}">
-          학교 신청
-        </button>` : ''}
-        <button class="tab-btn ${state.activeTab === 'invites' ? 'active' : ''}" data-tab="invites" role="tab" aria-selected="${state.activeTab === 'invites'}">
-          초대 코드 관리
-        </button>
-        <button class="tab-btn ${state.activeTab === 'join_requests' ? 'active' : ''}" data-tab="join_requests" role="tab" aria-selected="${state.activeTab === 'join_requests'}">
-          가입 요청함 ${pendingBadge}
-        </button>
-        ${canReviewGames() ? `<button class="tab-btn ${state.activeTab === 'game_reviews' ? 'active' : ''}" data-tab="game_reviews" role="tab" aria-selected="${state.activeTab === 'game_reviews'}">
-          게임 검토
-        </button>` : ''}
-        <button class="tab-btn ${state.activeTab === 'audit' ? 'active' : ''}" data-tab="audit" role="tab" aria-selected="${state.activeTab === 'audit'}">
-          감사 이력
-        </button>
-      </nav>
-
-      <div id="tab-content" role="tabpanel">
+      <div id="tab-content" class="wall-panel" role="tabpanel">
         ${renderTabContent()}
       </div>
     </main>
+
+    <nav class="tab-nav" role="tablist" aria-label="관리실 방 고르기">
+      ${tabsHtml}
+    </nav>
 
     ${renderModalContent()}
     ${renderNoticeDialog()}
@@ -545,6 +580,44 @@ function renderDashboard() {
 
   attachDashboardEvents();
   bindThemeToggle();
+  attachTabNavEvents();
+  if (focusedTab) {
+    document.querySelector<HTMLElement>(`.tab-btn[data-tab="${focusedTab}"]`)?.focus({ preventScroll: true });
+  }
+  document.querySelector<HTMLElement>('.tab-btn.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+// Roving tabindex: the strip is one tab stop; left/right/Home/End move between rooms.
+function attachTabNavEvents() {
+  const nav = document.querySelector<HTMLElement>('.tab-nav');
+  if (!nav) return;
+  nav.addEventListener('keydown', (event) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const tabs = Array.from(nav.querySelectorAll<HTMLButtonElement>('.tab-btn'));
+    const index = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    if (index < 0) return;
+    event.preventDefault();
+    let next = index;
+    if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    else if (event.key === 'Home') next = 0;
+    else next = tabs.length - 1;
+    tabs.forEach((tab, i) => { tab.tabIndex = i === next ? 0 : -1; });
+    tabs[next].focus();
+    tabs[next].scrollIntoView({ inline: 'center', block: 'nearest' });
+  });
+}
+
+function roomHead(title: string, description: string, actionHtml = ''): string {
+  return `
+    <div class="room-head">
+      <div>
+        <h2 class="room-title">${escapeHtml(title)}</h2>
+        <p class="room-desc">${escapeHtml(description)}</p>
+      </div>
+      ${actionHtml}
+    </div>`;
 }
 
 function renderTabContent(): string {
@@ -568,53 +641,65 @@ function renderTabContent(): string {
   }
 }
 
+interface BoardOptions {
+  tab: AppState['activeTab'];
+  id?: string;
+  note: string;
+  name: string;
+  count: number;
+  unit: string;
+  go: string;
+  pending?: boolean;
+}
+
+// One hanging board on the home wall: the whole board is a single button.
+function boardHtml(opts: BoardOptions): string {
+  const clear = opts.pending && opts.count === 0;
+  const classes = ['board', opts.pending ? '' : 'small', clear ? 'is-clear' : ''].filter(Boolean).join(' ');
+  return `
+    <button type="button" class="${classes}" data-go-tab="${opts.tab}"${opts.id ? ` id="${opts.id}"` : ''}>
+      <span class="board-note">${escapeHtml(opts.note)}</span>
+      <span class="board-name">${escapeHtml(opts.name)}</span>
+      <span class="board-count">${opts.count}</span>
+      <span class="board-unit">${clear ? '처리할 일 없음' : escapeHtml(opts.unit)}</span>
+      <span class="board-go">${escapeHtml(opts.go)} →</span>
+    </button>`;
+}
+
 function renderHomeTab(): string {
-  const permPills = (state.admin?.permissions || [])
-    .map((p) => `<span class="permission-pill">${escapeHtml(p)}</span>`)
-    .join('');
+  const today = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date());
+  const timeOfDay = getTheme() === 'dark' ? '저녁' : '한낮';
+
+  const boards = [
+    boardHtml({ tab: 'join_requests', id: 'btn-go-requests', note: '교사 가입 심사', name: '가입 요청', count: state.pendingRequestsCount, unit: '건 대기', go: '열어 보기', pending: true }),
+    canReadSchools()
+      ? boardHtml({ tab: 'school_applications', note: '새 학교 승인', name: '학교 신청', count: state.pendingSchoolApplicationsCount, unit: '건 대기', go: '열어 보기', pending: true })
+      : '',
+    canReviewGames()
+      ? boardHtml({ tab: 'game_reviews', note: '공개 전 확인', name: '게임 검토', count: state.pendingGameReviewsCount, unit: '건 대기', go: '열어 보기', pending: true })
+      : '',
+    boardHtml({ tab: 'schools', id: 'btn-go-schools', note: '등록 학교', name: '학교', count: state.schools.length, unit: '곳', go: '목록 보기' }),
+    state.selectedSchoolId
+      ? boardHtml({
+        tab: 'invites',
+        note: '쓰는 초대 코드',
+        name: '초대 코드',
+        count: state.invites.filter((invite) => invite.status === 'active').length,
+        unit: '개',
+        go: '코드 보기',
+      })
+      : '',
+  ].join('');
 
   return `
-    <div class="card-grid">
-      <div class="card">
-        <h3>관리자 계정 상태</h3>
-        <p>인증 계정: <strong>${escapeHtml(state.admin?.email)}</strong></p>
-        <p>식별자(UID): <code>${escapeHtml(state.admin?.uid)}</code></p>
-        <div style="margin-top: 10px;">
-          <small style="color: var(--text-muted); font-weight: 600;">보유 관리 권한:</small>
-          <div class="permission-list">${permPills}</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>가입 심사 현황</h3>
-        <p style="font-size: 1.8rem; font-weight: 700; color: ${state.pendingRequestsCount > 0 ? 'var(--tg-danger)' : 'var(--tg-accent-text)'}; margin: 10px 0;">
-          ${state.pendingRequestsCount} <span style="font-size: 1rem; font-weight: normal; color: var(--text-muted);">건 대기 중</span>
-        </p>
-        <button class="btn btn-primary btn-sm" id="btn-go-requests">가입 요청함 바로가기</button>
-      </div>
-
-      <div class="card">
-        <h3>등록된 학교</h3>
-        <p style="font-size: 1.8rem; font-weight: 700; color: var(--tg-accent-text); margin: 10px 0;">
-          ${state.schools.length} <span style="font-size: 1rem; font-weight: normal; color: var(--text-muted);">개 학교</span>
-        </p>
-        <button class="btn btn-secondary btn-sm" id="btn-go-schools">학교 목록 보기</button>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top: 16px;">
-      <h3>2단계 구현 상태 요약</h3>
-      <ul style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.8;">
-        <li><strong>학교 등록 및 수정 (AT03, AT14):</strong> 학교별 독립 관리 및 버전 충돌(revision) 감지.</li>
-        <li><strong>초대 코드 발급 및 회전 (AT04, AT05):</strong> 원문 1회 발급/단방향 SHA-256 해시 저장/누출 방지.</li>
-        <li><strong>교사 가입 심사 및 정원 예약 (AT06, AT19):</strong> 승인 시 원자적 좌석 예약, 잔여 0석 시 즉각 충돌 차단.</li>
-        <li><strong>감사 이력 로그 (AT05):</strong> 비밀번호·원문 토큰 제외 안전한 변경 감사 추적.</li>
-      </ul>
-    </div>
+    <p class="eyebrow">${escapeHtml(`${today} · ${timeOfDay}`)}</p>
+    <h2 class="home-headline">처리할 일 ${pendingTotal()}건</h2>
+    <div class="card-grid">${boards}</div>
   `;
 }
 
 function renderSchoolsTab(): string {
+  const closedCount = state.schools.filter((school) => school.status === 'enrollment_closed').length;
   const rows = state.schools.map((school) => {
     let statusBadge = `<span class="badge badge-active">정상 운영</span>`;
     if (school.status === 'enrollment_closed') {
@@ -625,27 +710,32 @@ function renderSchoolsTab(): string {
 
     return `
       <tr>
-        <td><strong>${escapeHtml(school.name)}</strong><br/><small style="color: var(--text-muted); font-family: monospace;">${escapeHtml(school.school_id)}</small></td>
-        <td>${escapeHtml(school.region)}</td>
-        <td>${escapeHtml(school.institution_code || '-')}</td>
-        <td>${statusBadge}</td>
-        <td>rev ${school.revision}</td>
-        <td><small>${escapeHtml(school.created_at.slice(0, 10))}</small></td>
+        <td><strong>${escapeHtml(school.name)}</strong><br/><small class="mono">${escapeHtml(school.school_id)}</small></td>
+        <td data-label="지역">${escapeHtml(school.region)}</td>
+        <td data-label="기관 코드">${escapeHtml(school.institution_code || '-')}</td>
+        <td data-label="상태">${statusBadge}</td>
+        <td class="col-revision">rev ${school.revision}</td>
+        <td data-label="등록일"><small>${escapeHtml(school.created_at.slice(0, 10))}</small></td>
         <td>
-          <button class="btn btn-secondary btn-sm btn-edit-school" data-id="${escapeHtml(school.school_id)}">수정</button>
-          <button class="btn btn-primary btn-sm btn-school-invites" data-id="${escapeHtml(school.school_id)}">초대 코드</button>
-          <button class="btn btn-secondary btn-sm btn-school-members" data-id="${escapeHtml(school.school_id)}">소속 교사</button>
-          ${state.admin?.permissions.includes('schools.write') ? `<button class="btn btn-secondary btn-sm btn-school-admins" data-id="${escapeHtml(school.school_id)}">학교 관리자</button>` : ''}
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm btn-edit-school" data-id="${escapeHtml(school.school_id)}">수정</button>
+            <button class="btn btn-primary btn-sm btn-school-invites" data-id="${escapeHtml(school.school_id)}">초대 코드</button>
+            <button class="btn btn-secondary btn-sm btn-school-members" data-id="${escapeHtml(school.school_id)}">소속 교사</button>
+            ${state.admin?.permissions.includes('schools.write') ? `<button class="btn btn-secondary btn-sm btn-school-admins" data-id="${escapeHtml(school.school_id)}">학교 관리자</button>` : ''}
+          </div>
         </td>
       </tr>
     `;
   }).join('');
 
   return `
+    ${roomHead('학교', `등록된 학교 ${state.schools.length}곳 · 가입 일시 중단 ${closedCount}곳`,
+      '<button class="btn btn-primary btn-sm" id="btn-open-create-school">새 학교 등록</button>')}
+
     <div class="action-bar">
       <div class="filter-group">
-        <input type="text" id="school-search-input" class="search-input" placeholder="학교명, 지역 검색..." value="${escapeHtml(state.schoolSearch)}" />
-        <select id="school-status-select" class="select-input">
+        <input type="text" id="school-search-input" class="search-input" placeholder="학교명, 지역 검색..." aria-label="학교 찾기" value="${escapeHtml(state.schoolSearch)}" />
+        <select id="school-status-select" class="select-input" aria-label="상태">
           <option value="">전체 상태</option>
           <option value="active" ${state.schoolStatusFilter === 'active' ? 'selected' : ''}>정상 운영</option>
           <option value="enrollment_closed" ${state.schoolStatusFilter === 'enrollment_closed' ? 'selected' : ''}>가입 일시 중단</option>
@@ -653,7 +743,6 @@ function renderSchoolsTab(): string {
         </select>
         <button class="btn btn-secondary btn-sm" id="btn-school-search">검색</button>
       </div>
-      <button class="btn btn-primary btn-sm" id="btn-open-create-school">+ 새 학교 등록</button>
     </div>
 
     <div class="table-container">
@@ -664,7 +753,7 @@ function renderSchoolsTab(): string {
             <th>지역 / 관할</th>
             <th>기관 코드</th>
             <th>가입 상태</th>
-            <th>버전</th>
+            <th class="col-revision">버전</th>
             <th>등록일</th>
             <th>작업</th>
           </tr>
@@ -696,41 +785,45 @@ function renderInvitesTab(): string {
 
     return `
       <tr>
-        <td><strong>제${inv.generation}세대</strong><br/><small style="font-family: monospace;">${escapeHtml(inv.invite_id)}</small></td>
-        <td>${statusBadge}</td>
-        <td>
+        <td><strong>제${inv.generation}세대</strong><br/><small class="mono">${escapeHtml(inv.invite_id)}</small></td>
+        <td data-label="상태">${statusBadge}</td>
+        <td data-label="사용량">
           <strong>${inv.successful_uses + inv.reserved_uses} / ${inv.max_uses}</strong>
-          <br/><small style="color: var(--text-muted);">(예약: ${inv.reserved_uses}석, 완료: ${inv.successful_uses}석, 잔여: ${remaining}석)</small>
+          <br/><small>(예약: ${inv.reserved_uses}석, 완료: ${inv.successful_uses}석, 잔여: ${remaining}석)</small>
         </td>
-        <td><small>${escapeHtml(inv.expires_at.slice(0, 10))}</small></td>
-        <td>${escapeHtml(inv.memo || '-')}</td>
+        <td data-label="만료일"><small>${escapeHtml(inv.expires_at.slice(0, 10))}</small></td>
+        <td data-label="메모">${escapeHtml(inv.memo || '-')}</td>
         <td>
+          <div class="actions">
           ${!isRevoked ? `
             <button class="btn btn-secondary btn-sm btn-rotate-invite" data-id="${escapeHtml(inv.invite_id)}" data-rev="${inv.revision}">코드 회전</button>
             <button class="btn btn-danger btn-sm btn-revoke-invite" data-id="${escapeHtml(inv.invite_id)}" data-rev="${inv.revision}">폐기</button>
-          ` : '<span style="color: var(--text-muted); font-size: 0.8rem;">종료됨</span>'}
+          ` : '<small>종료됨</small>'}
+          </div>
         </td>
       </tr>
     `;
   }).join('');
 
+  const canIssue = selectedSchool && selectedSchool.status !== 'archived';
+
   return `
+    ${roomHead('초대 코드', '교사가 가입할 때 넣는 학교별 코드입니다. 원문은 만들 때 한 번만 보여 줍니다.',
+      canIssue ? '<button class="btn btn-primary btn-sm" id="btn-open-issue-invite">새 초대 코드 발급</button>' : '')}
+
     <div class="action-bar">
       <div class="filter-group">
-        <label style="font-weight: 600; font-size: 0.875rem;">대상 학교 선택:</label>
+        <label class="filter-label" for="invite-school-select">대상 학교 선택:</label>
         <select id="invite-school-select" class="select-input">
           ${schoolOptions.length > 0 ? schoolOptions : '<option value="">학교를 먼저 등록하세요</option>'}
         </select>
       </div>
-      ${selectedSchool && selectedSchool.status !== 'archived' ? `
-        <button class="btn btn-primary btn-sm" id="btn-open-issue-invite">+ 새 초대 코드 발급</button>
-      ` : ''}
     </div>
 
     ${state.oneTimeSecretCode ? `
-      <div class="alert alert-warning" style="margin-top: 10px;">
-        <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">⚠️ ${escapeHtml(state.oneTimeSecretCode.title)}</h4>
-        <p style="font-size: 0.875rem;">이 원문 코드는 보안 원칙(AT05)에 따라 <strong>지금 단 한 번만</strong> 표시됩니다. 서버와 DB에는 단방향 해시만 저장되므로 창을 닫으면 다시 조회할 수 없습니다. 즉시 복사하여 교사에게 안전하게 전달하세요.</p>
+      <div class="alert alert-warning">
+        <h4>⚠️ ${escapeHtml(state.oneTimeSecretCode.title)}</h4>
+        <p>이 원문 코드는 보안 원칙(AT05)에 따라 <strong>지금 단 한 번만</strong> 표시됩니다. 서버와 DB에는 단방향 해시만 저장되므로 창을 닫으면 다시 조회할 수 없습니다. 즉시 복사하여 교사에게 안전하게 전달하세요.</p>
         <div class="code-display-box">
           <span id="secret-code-text">${escapeHtml(state.oneTimeSecretCode.code)}</span>
           <button class="btn btn-secondary btn-sm" id="btn-copy-code">코드 복사</button>
@@ -777,28 +870,36 @@ function renderJoinRequestsTab(): string {
     return `
       <tr>
         <td><strong>${escapeHtml(req.name)}</strong></td>
-        <td>${escapeHtml(req.email)}</td>
-        <td>${escapeHtml(req.school_name || req.school_id)}</td>
-        <td>${statusBadge}</td>
-        <td>제${req.invite_generation}세대</td>
-        <td><small>${escapeHtml(req.created_at.slice(0, 16).replace('T', ' '))}</small></td>
+        <td data-label="이메일">${escapeHtml(req.email)}</td>
+        <td data-label="학교">${escapeHtml(req.school_name || req.school_id)}</td>
+        <td data-label="상태">${statusBadge}</td>
+        <td data-label="사용 코드">제${req.invite_generation}세대</td>
+        <td data-label="신청 일시"><small>${escapeHtml(req.created_at.slice(0, 16).replace('T', ' '))}</small></td>
         <td>
-          <button class="btn btn-primary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">
-            상세보기
-          </button>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">
+              상세보기
+            </button>
+          </div>
         </td>
       </tr>
     `;
   }).join('');
 
+  const waiting = state.pendingRequestsCount > 0
+    ? `초대 코드로 들어온 교사 가입 요청 ${state.pendingRequestsCount}건이 기다리고 있습니다.`
+    : '초대 코드로 들어온 교사 가입 요청입니다. 기다리는 요청이 없습니다.';
+
   return `
+    ${roomHead('가입 요청', waiting)}
+
     <div class="action-bar">
       <div class="filter-group">
-        <select id="req-school-select" class="select-input">
+        <select id="req-school-select" class="select-input" aria-label="학교">
           <option value="">모든 학교</option>
           ${schoolOptions}
         </select>
-        <select id="req-status-select" class="select-input">
+        <select id="req-status-select" class="select-input" aria-label="상태">
           <option value="">전체 상태</option>
           <option value="pending" ${state.requestStatusFilter === 'pending' ? 'selected' : ''}>심사 대기 (${state.pendingRequestsCount})</option>
           <option value="approved" ${state.requestStatusFilter === 'approved' ? 'selected' : ''}>승인됨</option>
@@ -854,15 +955,17 @@ function renderSchoolApplicationsTab(): string {
     return `
       <tr>
         <td><strong>${escapeHtml(app.school_name)}</strong><br /><small>${escapeHtml(app.region)}${app.institution_code ? ` · ${escapeHtml(app.institution_code)}` : ''}</small></td>
-        <td>${escapeHtml(app.applicant_name)}<br /><small>${escapeHtml(app.applicant_email)}</small></td>
-        <td><span class="badge ${cls}">${escapeHtml(label)}</span>${app.school_id && app.status === 'pending' ? '<br /><small>학교 생성됨 · 관리자 발급 재시도 필요</small>' : ''}${app.public_reason ? `<br /><small>사유: ${escapeHtml(app.public_reason)}</small>` : ''}</td>
-        <td><small>${escapeHtml((app.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
+        <td data-label="신청자">${escapeHtml(app.applicant_name)}<br /><small>${escapeHtml(app.applicant_email)}</small></td>
+        <td data-label="상태"><span class="badge ${cls}">${escapeHtml(label)}</span>${app.school_id && app.status === 'pending' ? '<br /><small>학교 생성됨 · 관리자 발급 재시도 필요</small>' : ''}${app.public_reason ? `<br /><small>사유: ${escapeHtml(app.public_reason)}</small>` : ''}</td>
+        <td data-label="신청 일시"><small>${escapeHtml((app.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
         <td>
           ${pending ? `
-            <button class="btn btn-primary btn-sm btn-school-app-approve" data-id="${escapeHtml(app.application_id)}">승인</button>
-            ${app.school_id ? '' : `
-              <input type="text" id="${reasonId}" class="search-input" maxlength="500" placeholder="반려 사유(선택)" aria-label="반려 사유" style="margin-top: 6px;" />
-              <button class="btn btn-danger btn-sm btn-school-app-reject" data-id="${escapeHtml(app.application_id)}" style="margin-top: 6px;">반려</button>`}
+            <div class="actions">
+              <button class="btn btn-primary btn-sm btn-school-app-approve" data-id="${escapeHtml(app.application_id)}">승인</button>
+              ${app.school_id ? '' : `
+                <input type="text" id="${reasonId}" class="search-input reason-input" maxlength="500" placeholder="반려 사유(선택)" aria-label="반려 사유" />
+                <button class="btn btn-danger btn-sm btn-school-app-reject" data-id="${escapeHtml(app.application_id)}">반려</button>`}
+            </div>
           ` : ''}
         </td>
       </tr>`;
@@ -871,6 +974,8 @@ function renderSchoolApplicationsTab(): string {
     `<option value="${value}" ${state.schoolApplicationStatus === value ? 'selected' : ''}>${label}</option>`;
   const setup = state.schoolApplicationSetup;
   return `
+    ${roomHead('학교 신청', '학교가 보낸 이용 신청입니다. 승인하면 학교를 만들고 신청자를 학교 관리자로 지정하며, 설정 메일이 갑니다. 학교를 없애려면 학교 탭에서 상태를 "보관됨"으로 바꾸세요.')}
+
     <div class="action-bar">
       <div class="filter-group">
         <select id="school-app-status" class="select-input" aria-label="신청 상태">
@@ -881,15 +986,12 @@ function renderSchoolApplicationsTab(): string {
         <button class="btn btn-secondary btn-sm" id="btn-filter-school-apps">불러오기</button>
       </div>
     </div>
-    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
-      학교가 신청한 이용 신청입니다. 승인하면 학교를 만들고 신청자를 학교 관리자로 지정합니다. 학교 관리자는 교사 가입을 직접 승인합니다. 학교 삭제는 학교 관리 탭에서 상태를 "보관됨"으로 바꾸면 됩니다.
-    </p>
     ${setup ? `
-      <div class="alert alert-info" role="status" style="margin-bottom: 12px;">
+      <div class="alert alert-info" role="status">
         <p>${escapeHtml(setup.school)} 학교 관리자 비밀번호 설정 링크입니다. ${setup.emailed
           ? '신청자에게 설정 메일을 보냈습니다. 메일이 오지 않았다고 하면 이 링크를 안전하게 전달해 주세요.'
           : '설정 메일을 보내지 못했으니 신청자에게 안전하게 전달해 주세요.'} 화면을 벗어나면 다시 볼 수 없습니다.</p>
-        <textarea id="school-app-setup-url" readonly rows="3" style="width: 100%;">${escapeHtml(setup.url)}</textarea>
+        <textarea id="school-app-setup-url" class="setup-url" readonly rows="3">${escapeHtml(setup.url)}</textarea>
       </div>` : ''}
     <div class="table-container">
       <table class="data-table">
@@ -941,20 +1043,24 @@ function renderGameReviewsTab(): string {
   const rows = state.gameReviews.map((game) => `
       <tr>
         <td><strong>${escapeHtml(game.title)}</strong><br /><small>${escapeHtml(game.category)}</small></td>
-        <td>${escapeHtml(game.version)}</td>
-        <td>${gameStatusBadge(game.status)}</td>
-        <td>${escapeHtml(gameVisibilityText(game))}</td>
-        <td><small>${escapeHtml(gameCompatText(game))}</small></td>
-        <td><small>${escapeHtml((game.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
+        <td data-label="버전">${escapeHtml(game.version)}</td>
+        <td data-label="상태">${gameStatusBadge(game.status)}</td>
+        <td data-label="공개 범위">${escapeHtml(gameVisibilityText(game))}</td>
+        <td data-label="설치판"><small>${escapeHtml(gameCompatText(game))}</small></td>
+        <td data-label="제출 일시"><small>${escapeHtml((game.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
         <td>
-          <button class="btn btn-primary btn-sm btn-review-game" data-id="${escapeHtml(game.id)}">
-            ${game.status === 'pending_review' ? '검토하기' : '상세보기'}
-          </button>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm btn-review-game" data-id="${escapeHtml(game.id)}">
+              ${game.status === 'pending_review' ? '검토하기' : '상세보기'}
+            </button>
+          </div>
         </td>
       </tr>`).join('');
   const option = (value: string, label: string) =>
     `<option value="${value}" ${state.gameReviewStatus === value ? 'selected' : ''}>${label}</option>`;
   return `
+    ${roomHead('게임 검토', '교사가 온라인에 제출한 정적 게임입니다. "마켓 공개"로 제출된 게임은 승인하면 바로 마켓플레이스에 게시됩니다.')}
+
     <div class="action-bar">
       <div class="filter-group">
         <select id="game-review-status" class="select-input" aria-label="검토 상태">
@@ -965,9 +1071,6 @@ function renderGameReviewsTab(): string {
         <button class="btn btn-secondary btn-sm" id="btn-filter-game-reviews">불러오기</button>
       </div>
     </div>
-    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
-      교사가 온라인에 제출한 정적 게임입니다. "마켓 공개"로 제출된 게임은 승인하면 바로 마켓플레이스에 게시됩니다.
-    </p>
     <div class="table-container">
       <table class="data-table">
         <thead>
@@ -998,37 +1101,37 @@ function renderGameReviewModal(game: GameSubmission): string {
           <button class="modal-close" id="modal-close-btn">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="background: var(--tg-surface-2); padding: 14px; border-radius: var(--radius); font-size: 0.875rem; display: flex; flex-direction: column; gap: 6px;">
+          <div class="detail-box">
             <div>게임: <strong>${escapeHtml(game.title)}</strong> (버전 ${escapeHtml(game.version)})</div>
             <div>분류: ${escapeHtml(game.category || '-')}</div>
             <div>설명: ${escapeHtml(game.description || '-')}</div>
             <div>상태: ${gameStatusBadge(game.status)} · 공개 범위: ${escapeHtml(gameVisibilityText(game))}</div>
             <div>크기: ${escapeHtml(formatBytes(game.package_bytes))} · 파일 ${escapeHtml(String(game.file_count ?? '-'))}개 · 시작 파일 <code>${escapeHtml(game.entry_file || '-')}</code></div>
             <div>설치판 호환: ${escapeHtml(gameCompatText(game))}</div>
-            <div>패키지 SHA-256: <code style="word-break: break-all;">${escapeHtml(game.package_hash || '-')}</code></div>
+            <div>패키지 SHA-256: <code>${escapeHtml(game.package_hash || '-')}</code></div>
             ${game.rejection_reason ? `<div>거절 사유: ${escapeHtml(game.rejection_reason)}</div>` : ''}
             ${game.revoke_reason ? `<div>철회 사유: ${escapeHtml(game.revoke_reason)}</div>` : ''}
           </div>
-          ${files ? `<h4 style="font-size: 0.95rem; font-weight: 700; margin: 12px 0 6px;">파일 목록${pkg?.files_truncated ? ' (일부)' : ''}</h4><ul style="font-size: 0.8rem; max-height: 160px; overflow: auto;">${files}</ul>` : ''}
-          ${pkg?.entry_preview ? `<h4 style="font-size: 0.95rem; font-weight: 700; margin: 12px 0 6px;">시작 파일 미리보기${pkg.entry_preview_truncated ? ' (앞부분)' : ''}</h4><pre style="font-size: 0.75rem; max-height: 200px; overflow: auto; white-space: pre-wrap; word-break: break-all; background: var(--tg-surface-2); padding: 8px; border-radius: var(--radius);">${escapeHtml(pkg.entry_preview)}</pre>` : ''}
+          ${files ? `<h4 class="sub-heading">파일 목록${pkg?.files_truncated ? ' (일부)' : ''}</h4><ul class="file-list">${files}</ul>` : ''}
+          ${pkg?.entry_preview ? `<h4 class="sub-heading">시작 파일 미리보기${pkg.entry_preview_truncated ? ' (앞부분)' : ''}</h4><pre class="code-preview">${escapeHtml(pkg.entry_preview)}</pre>` : ''}
           ${isPending ? `
-            <hr style="border: none; border-top: 1px solid var(--border); margin: 16px 0;" />
+            <hr class="modal-divider" />
             <button class="btn btn-primary" id="btn-game-approve">승인</button>
-            <div class="form-group" style="margin-top: 16px;">
+            <div class="form-group">
               <label for="game-reject-reason">거절 사유 (교사에게 표시됨)</label>
               <input type="text" id="game-reject-reason" maxlength="1000" placeholder="예: 학생 개인정보가 들어 있습니다" />
             </div>
-            <button class="btn btn-danger" id="btn-game-reject" style="margin-top: 8px;">거절</button>
+            <button class="btn btn-danger" id="btn-game-reject">거절</button>
           ` : ''}
           ${isApproved ? `
-            <div style="margin-top: 16px; background: var(--tg-danger-soft); padding: 14px; border-radius: var(--radius); border: 1px solid var(--danger-border);">
-              <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--tg-danger); margin-bottom: 6px;">승인 철회</h4>
-              <p style="font-size: 0.85rem; color: var(--tg-danger); margin-bottom: 8px;">마켓 게시도 함께 내려갑니다. 이미 설치한 사본은 회수되지 않습니다.</p>
+            <div class="detail-box danger">
+              <h4>승인 철회</h4>
+              <p>마켓 게시도 함께 내려갑니다. 이미 설치한 사본은 회수되지 않습니다.</p>
               <div class="form-group">
                 <label for="game-revoke-reason">철회 사유</label>
                 <input type="text" id="game-revoke-reason" maxlength="1000" />
               </div>
-              <button class="btn btn-danger" id="btn-game-revoke" style="margin-top: 8px;">승인 철회</button>
+              <button class="btn btn-danger" id="btn-game-revoke">승인 철회</button>
             </div>
           ` : ''}
         </div>
@@ -1046,19 +1149,21 @@ function renderAuditTab(): string {
     return `
       <tr>
         <td><small>${escapeHtml(ev.timestamp.slice(0, 19).replace('T', ' '))}</small></td>
-        <td><code>${escapeHtml(ev.action)}</code></td>
-        <td>${escapeHtml(ev.target_type)} / <code>${escapeHtml(ev.target_id)}</code></td>
-        <td><small>${escapeHtml(ev.admin_uid.slice(0, 10))}...</small></td>
-        <td><span class="badge ${ev.result === 'success' ? 'badge-active' : 'badge-rejected'}">${escapeHtml(ev.result)}</span></td>
-        <td><small style="color: var(--text-muted); font-family: monospace;">${escapeHtml(summary)}</small></td>
+        <td data-label="동작"><code>${escapeHtml(ev.action)}</code></td>
+        <td data-label="대상">${escapeHtml(ev.target_type)} / <code>${escapeHtml(ev.target_id)}</code></td>
+        <td data-label="수행자"><small>${escapeHtml(ev.admin_uid.slice(0, 10))}...</small></td>
+        <td data-label="결과"><span class="badge ${ev.result === 'success' ? 'badge-active' : 'badge-rejected'}">${escapeHtml(ev.result)}</span></td>
+        <td data-label="변경"><small class="mono">${escapeHtml(summary)}</small></td>
       </tr>
     `;
   }).join('');
 
   return `
+    ${roomHead('감사 이력', '누가 언제 무엇을 바꿨는지 남은 기록입니다. 비밀번호와 코드 원문은 남기지 않습니다.')}
+
     <div class="action-bar">
       <div class="filter-group">
-        <select id="audit-action-select" class="select-input">
+        <select id="audit-action-select" class="select-input" aria-label="관리 작업">
           <option value="">모든 관리 작업</option>
           <option value="schools.create" ${state.auditActionFilter === 'schools.create' ? 'selected' : ''}>schools.create (학교 등록)</option>
           <option value="schools.update" ${state.auditActionFilter === 'schools.update' ? 'selected' : ''}>schools.update (학교 수정)</option>
@@ -1113,7 +1218,7 @@ function renderModalContent(): string {
           ${data.hasMore ? '<p>관리자가 100명을 넘어 일부만 표시됩니다.</p>' : ''}
           ${data.setupUrl ? `<p>${data.setupEmailed
             ? '비밀번호 설정 메일을 관리자 이메일로 보냈습니다. 메일이 오지 않았다면 아래 링크를 안전하게 전달해 주세요.'
-            : '설정 메일을 보내지 못했습니다. 아래 비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요.'} 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>` : ''}
+            : '설정 메일을 보내지 못했습니다. 아래 비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요.'} 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" class="setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>` : ''}
           ${data.school.status === 'active' && state.admin?.permissions.includes('schools.write') ? `
             <form id="form-assign-school-admin">
               <div class="form-group"><label for="school-admin-name">관리자 이름</label><input id="school-admin-name" required maxlength="80"></div>
@@ -1215,7 +1320,7 @@ function renderModalContent(): string {
           </div>
           <form id="form-issue-invite">
             <div class="modal-body">
-              <p style="font-size: 0.875rem; color: var(--text-muted);">
+              <p class="note">
                 학교 전용 초대 코드를 발급합니다. 최소 192비트 이상의 암호학적 엔트로피가 포함된 난수 코드가 생성되며 발급 즉시 단 1회 표시됩니다.
               </p>
               <div class="form-group">
@@ -1252,7 +1357,7 @@ function renderModalContent(): string {
           </div>
           <form id="form-rotate-invite">
             <div class="modal-body">
-              <p style="font-size: 0.875rem; color: var(--tg-warning); background: var(--tg-warning-soft); padding: 10px; border-radius: var(--tg-radius-sm);">
+              <p class="warn-box">
                 ⚠️ 제${inv.generation}세대 초대 코드가 즉시 폐기(revoked)되며, 동일 학교에 대한 제${inv.generation + 1}세대 새 코드가 발급됩니다. 기존 코드로 이미 가입 완료된 교사 계정은 안전하게 유지됩니다.
               </p>
               <div class="form-group">
@@ -1289,7 +1394,7 @@ function renderModalContent(): string {
             <button class="modal-close" id="modal-close-btn">&times;</button>
           </div>
           <div class="modal-body">
-            <div style="background: var(--tg-surface-2); padding: 14px; border-radius: var(--radius); font-size: 0.875rem; display: flex; flex-direction: column; gap: 6px;">
+            <div class="detail-box">
               <div>신청자 이름: <strong>${escapeHtml(req.name)}</strong></div>
               <div>신청자 이메일: <strong>${escapeHtml(req.email)}</strong></div>
               <div>신청 대상 학교: <strong>${escapeHtml(req.school_name || req.school_id)}</strong></div>
@@ -1298,7 +1403,7 @@ function renderModalContent(): string {
               ${req.public_reason ? `<div>공개 사유: ${escapeHtml(req.public_reason)}</div>` : ''}
             </div>
 
-            <p style="margin-top: 12px; font-size: 0.85rem; color: var(--text-muted);">
+            <p class="note">
               교사 가입 신청의 승인·반려·승인 취소는 해당 학교의 학교 관리자가 학교 관리자 화면에서 합니다. 이 화면에서는 진행 상황만 볼 수 있습니다.
             </p>
           </div>
@@ -1347,18 +1452,18 @@ function renderSchoolMembersModal(): string {
   }).join('');
 
   const modalAlertHtml = state.membershipModalError
-    ? `<div class="alert alert-danger" style="margin-bottom: 12px;">${escapeHtml(state.membershipModalError)}</div>`
+    ? `<div class="alert alert-danger">${escapeHtml(state.membershipModalError)}</div>`
     : state.membershipModalSuccess
-    ? `<div class="alert alert-info" style="margin-bottom: 12px;">${escapeHtml(state.membershipModalSuccess)}</div>`
+    ? `<div class="alert alert-info">${escapeHtml(state.membershipModalSuccess)}</div>`
     : '';
 
   return `
     <div class="modal-backdrop">
-      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="max-width: 820px;">
+      <div class="modal-dialog wide" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-header">
           <div>
             <h3 id="modal-title">[${escapeHtml(school.name)}] 소속 교사 명부 및 기존 계정 연결</h3>
-            <small style="color: var(--text-muted); font-family: monospace;">학교 ID: ${escapeHtml(school.school_id)}</small>
+            <small class="muted-small mono">학교 ID: ${escapeHtml(school.school_id)}</small>
           </div>
           <button class="modal-close" id="modal-close-btn">&times;</button>
         </div>
@@ -1367,10 +1472,10 @@ function renderSchoolMembersModal(): string {
 
           <!-- Section 1: Member Directory -->
           <div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-              <h4 style="font-size: 1rem; font-weight: 700;">소속 교사 명부 (schoolMemberships)</h4>
-              <div style="display: flex; gap: 8px; align-items: center;">
-                <select id="member-state-filter" class="select-input" style="padding: 4px 8px; font-size: 0.8rem;">
+            <div class="row-between">
+              <h4>소속 교사 명부 (schoolMemberships)</h4>
+              <div class="row-gap">
+                <select id="member-state-filter" class="select-input compact">
                   <option value="" ${state.schoolMembersFilterState === '' ? 'selected' : ''}>전체 상태</option>
                   <option value="active" ${state.schoolMembersFilterState === 'active' ? 'selected' : ''}>정상 소속 (active)</option>
                   <option value="suspended" ${state.schoolMembersFilterState === 'suspended' ? 'selected' : ''}>중지 (suspended)</option>
@@ -1380,8 +1485,8 @@ function renderSchoolMembersModal(): string {
               </div>
             </div>
 
-            <div class="table-container" style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius);">
-              <table class="data-table" style="font-size: 0.85rem;">
+            <div class="table-container scroll-table">
+              <table class="data-table">
                 <thead>
                   <tr>
                     <th>교사 식별자(ID)</th>
@@ -1393,33 +1498,32 @@ function renderSchoolMembersModal(): string {
                   </tr>
                 </thead>
                 <tbody>
-                  ${members.length > 0 ? memberRows : `<tr><td colspan="6" class="empty-state" style="padding: 24px;">등록된 소속 교사가 없습니다.</td></tr>`}
+                  ${members.length > 0 ? memberRows : `<tr><td colspan="6" class="empty-state">등록된 소속 교사가 없습니다.</td></tr>`}
                 </tbody>
               </table>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
-              <small style="color: var(--text-muted);">총 ${state.schoolMembersTotal}명 조회됨</small>
+            <div class="row-between tight">
+              <small class="muted-small">총 ${state.schoolMembersTotal}명 조회됨</small>
               ${state.schoolMembersHasMore ? `<button class="btn btn-secondary btn-sm" id="btn-load-more-members">다음 페이지 조회 &gt;</button>` : ''}
             </div>
           </div>
 
-          <hr style="border: none; border-top: 1px solid var(--border); margin: 8px 0;" />
+          <hr class="modal-divider" />
 
           <!-- Section 2: Link Existing Teacher (Stage 4) -->
-          <div style="background: var(--tg-surface-2); padding: 16px; border-radius: var(--radius); border: 1px solid var(--border);">
-            <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">기존 교사 계정 소속 연결 (4단계 호환)</h4>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+          <div class="detail-box framed">
+            <h4>기존 교사 계정 소속 연결 (4단계 호환)</h4>
+            <p>
               기존 교사는 재가입이나 비밀번호 재설정 없이 본인 확인된 식별자(Teacher ID)로 본 학교에 연결할 수 있습니다.
               연결 후 생성되는 새 학급에는 본 학교 ID가 자동으로 연동되며, 기존 학급·학생·답안 데이터는 안전하게 보존됩니다.
             </p>
 
-            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;">
+            <div class="row-gap spaced">
               <input
                 type="text"
                 id="link-teacher-id-input"
-                class="search-input"
+                class="search-input grow"
                 placeholder="연결할 교사 식별자 입력 (예: teacher_legacy_001)"
-                style="flex: 1;"
                 value="${escapeHtml(state.membershipLinkTeacherIdInput)}"
               />
               <button class="btn btn-primary btn-sm" id="btn-preview-membership-link" ${state.isMembershipPreviewLoading ? 'disabled' : ''}>
@@ -1428,12 +1532,12 @@ function renderSchoolMembersModal(): string {
             </div>
 
             ${preview ? `
-              <div style="background: var(--tg-surface); border: 1px solid var(--tg-line-strong); border-radius: var(--radius); padding: 14px; margin-top: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                  <strong style="color: var(--tg-accent-text); font-size: 0.95rem;">미리보기 검증 완료</strong>
-                  <small style="color: var(--text-muted);">만료 예정: ${escapeHtml(preview.expires_at.slice(11, 19))} (15분 유효)</small>
+              <div class="preview-box">
+                <div class="preview-head">
+                  <strong>미리보기 검증 완료</strong>
+                  <small>만료 예정: ${escapeHtml(preview.expires_at.slice(11, 19))} (15분 유효)</small>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.875rem; margin-bottom: 12px;">
+                <div class="preview-grid">
                   <div>대상 교사: <strong>${escapeHtml(preview.teacher_name)}</strong> (<code>${escapeHtml(preview.teacher_id)}</code>)</div>
                   <div>마스킹 이메일: <code>${escapeHtml(preview.masked_email)}</code></div>
                   <div>현재 소속 상태: <span class="badge ${preview.current_state === 'active' ? 'badge-active' : 'badge-archived'}">${escapeHtml(preview.current_state)}</span></div>
@@ -1441,10 +1545,10 @@ function renderSchoolMembersModal(): string {
                   <div>연결 학교: <strong>${escapeHtml(preview.school_name)}</strong> (<code>${escapeHtml(preview.school_id)}</code>)</div>
                   <div>예상 소속 버전: <code>rev ${preview.expected_revision + 1}</code></div>
                 </div>
-                <div style="background: var(--tg-accent-soft); padding: 10px; border-radius: var(--tg-radius-sm); font-size: 0.8rem; color: var(--tg-accent-text); margin-bottom: 12px;">
+                <div class="info-note">
                   ℹ️ 확정 시 <code>schoolMemberships</code> 컬렉션에 공인 소속 문서가 즉시 활성화되며 감사 로그에 기록됩니다. 교사 계정의 비밀번호와 기존 학급 자료는 일체 변경되지 않습니다.
                 </div>
-                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <div class="row-end">
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-preview">미리보기 취소</button>
                   <button type="button" class="btn btn-primary btn-sm" id="btn-commit-membership-link" ${state.isMembershipCommitLoading ? 'disabled' : ''}>
                     ${state.isMembershipCommitLoading ? '연결 처리 중...' : '소속 연결 확정'}
@@ -1528,19 +1632,13 @@ function attachDashboardEvents() {
     });
   });
 
-  // Home quick buttons
-  const goReqBtn = document.getElementById('btn-go-requests');
-  if (goReqBtn) {
-    goReqBtn.addEventListener('click', async () => {
-      await showTab('join_requests');
+  // Home boards: each board is one button that opens its room.
+  document.querySelectorAll<HTMLElement>('[data-go-tab]').forEach((board) => {
+    board.addEventListener('click', async () => {
+      const target = board.dataset.goTab as AppState['activeTab'] | undefined;
+      if (target) await showTab(target);
     });
-  }
-  const goSchBtn = document.getElementById('btn-go-schools');
-  if (goSchBtn) {
-    goSchBtn.addEventListener('click', async () => {
-      await showTab('schools');
-    });
-  }
+  });
 
   // Schools tab events
   const schSearchBtn = document.getElementById('btn-school-search');
