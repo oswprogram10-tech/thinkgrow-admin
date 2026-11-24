@@ -14,9 +14,13 @@ const { join, resolve, basename, dirname, extname } = require('node:path');
 
 const root = resolve(__dirname, '..');
 const dist = join(root, 'web', 'dist');
-const out = join(root, 'docs', 'ui-screens', 'ADM-ROOM-01');
-const screens = ['login', 'home', 'schools', 'invites', 'join-requests', 'school-applications',
-  'game-reviews', 'audit', 'modal-school-admins'];
+// Usage: node tests/capture_admin_screens.js [screen ...] ; CAPTURE_DIR names the folder under docs/ui-screens.
+// With no screen names, only the newest screens (the last four below) are taken.
+const out = join(root, 'docs', 'ui-screens', process.env.CAPTURE_DIR || 'ADM-ROOM-02');
+const allScreens = ['login', 'home', 'schools', 'invites', 'join-requests', 'school-applications',
+  'game-reviews', 'audit', 'modal-school-admins',
+  'menu-schools', 'confirm-revoke', 'confirm-assign', 'confirm-reject'];
+const screens = process.argv.length > 2 ? process.argv.slice(2) : allScreens.slice(-4);
 const widths = [1280, 390];
 const edge = join(process.env['ProgramFiles(x86)'] || 'C:/Program Files (x86)',
   'Microsoft/Edge/Application/msedge.exe');
@@ -268,6 +272,33 @@ async function main() {
         button.click();
       })()`);
       await waitFor('!!document.querySelector(".modal-dialog")');
+    } else if (name === 'menu-schools') {
+      await clickTab('schools');
+      await waitFor('!!document.querySelector("[data-menu]")');
+      await evaluate(`document.querySelector('[data-menu]').click()`);
+      await waitFor('!document.querySelector(".menu").hidden');
+    } else if (name === 'confirm-revoke') {
+      await clickTab('invites');
+      await waitFor('!!document.querySelector(".btn-revoke-invite")');
+      await evaluate(`document.querySelector('.btn-revoke-invite').click()`);
+      await waitFor('!!document.querySelector("#app-confirm[open]")');
+    } else if (name === 'confirm-assign') {
+      await clickTab('schools');
+      await waitFor('!!document.getElementById("school-search-input")');
+      await evaluate(`document.querySelector('.btn-school-admins').click()`);
+      await waitFor('!!document.getElementById("form-assign-school-admin")');
+      await evaluate(`(() => {
+        document.getElementById('school-admin-name').value = '합성 관리자';
+        document.getElementById('school-admin-email').value = 'new-admin@example.invalid';
+        document.querySelector('#form-assign-school-admin button[type="submit"]').click();
+      })()`);
+      await waitFor('!!document.querySelector("#app-confirm[open]")');
+    } else if (name === 'confirm-reject') {
+      await clickTab('school_applications');
+      await waitFor('!!document.querySelector(".btn-school-app-reject")');
+      await evaluate(`document.querySelector('.btn-school-app-reject').click()`);
+      await waitFor('!!document.querySelector("#app-confirm[open]")');
+      await evaluate(`document.getElementById('confirm-input').value = '서류가 부족합니다'`);
     } else {
       throw new Error('Unknown screen: ' + name);
     }
@@ -315,7 +346,7 @@ async function main() {
           await send('Page.reload', { ignoreCache: true });
           await waitFor('document.readyState === "complete"');
           await openScreen(name);
-          const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+          const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: name !== 'menu-schools' });
           const file = join(out, `${name}-${theme}-${width}.png`);
           writeFileSync(file, Buffer.from(shot.data, 'base64'));
           captured.push(file);

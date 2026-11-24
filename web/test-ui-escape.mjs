@@ -34,6 +34,40 @@ for (const payload of maliciousPayloads) {
   }
 }
 
+// Row menu labels and the confirm dialog text must stay text: the menu markup
+// is escaped, and the dialog never uses innerHTML (it sets textContent).
+{
+  const { readFileSync, mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const ts = (await import('typescript')).default;
+  const dir = mkdtempSync(join(tmpdir(), 'ui-escape-'));
+  try {
+    const load = async (name) => {
+      const src = readFileSync(new URL(`./src/${name}.ts`, import.meta.url), 'utf8');
+      const file = join(dir, `${name}.mjs`);
+      writeFileSync(file, ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText);
+      return import(pathToFileURL(file).href);
+    };
+    const { rowMenu } = await load('row-menu');
+    for (const payload of maliciousPayloads) {
+      const html = rowMenu(payload, [{ label: payload, className: 'x', attrs: { 'data-id': payload } }]);
+      if (/<script|<img|<svg onload|<b /.test(html)) {
+        console.error(`[FAIL] Unescaped row menu markup for: ${payload}`);
+        failed = true;
+      }
+    }
+    const dialogSource = readFileSync(new URL('./src/confirm-dialog.ts', import.meta.url), 'utf8');
+    if (/innerHTML|outerHTML|insertAdjacentHTML/.test(dialogSource) || !dialogSource.includes('.textContent =')) {
+      console.error('[FAIL] confirm-dialog.ts must set text with textContent only');
+      failed = true;
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 if (failed) {
   process.exit(1);
 } else {
