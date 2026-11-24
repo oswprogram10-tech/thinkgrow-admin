@@ -33,6 +33,7 @@ import { hasOpenRowMenu, installRowMenus, rowMenu } from './row-menu';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
 import { bindThemeToggle, getTheme, themeToggleHtml } from './theme';
+import { stageGo, stageStart, stageStop, stageSync } from './room/stage';
 import {
   AdminProfile,
   AuditEvent,
@@ -296,6 +297,7 @@ function userIsEditing(): boolean {
 async function showTab(tab: AppState['activeTab']) {
   state.activeTab = tab;
   state.errorMessage = null;
+  stageGo(tab);
   // The audit list is only fetched on its own tab; with nothing loaded yet an
   // instant render would show a misleading empty list, so wait for it.
   if ((tab === 'audit' && state.auditEvents.length === 0) || (tab === 'game_reviews' && !state.gameReviewsLoaded) || (tab === 'school_applications' && !state.schoolApplicationsLoaded)) {
@@ -354,6 +356,7 @@ window.addEventListener('admin-requests-pending', (event: Event) => {
 function render() {
   syncSessionActivity();
   if (state.loading) {
+    stageStop();
     appContainer.innerHTML = `
       <div class="loading-screen">
         <div class="spinner"></div>
@@ -364,6 +367,7 @@ function render() {
   }
 
   if (!state.admin) {
+    stageStop();
     renderLogin();
   } else {
     renderDashboard();
@@ -569,7 +573,7 @@ function renderDashboard() {
 
     <main class="dashboard-main">
       ${alertHtml}
-      <div id="tab-content" class="wall-panel" role="tabpanel">
+      <div id="tab-content" class="wall-panel" role="tabpanel" data-room="${state.activeTab}">
         ${renderTabContent()}
       </div>
     </main>
@@ -589,6 +593,28 @@ function renderDashboard() {
     document.querySelector<HTMLElement>(`.tab-btn[data-tab="${focusedTab}"]`)?.focus({ preventScroll: true });
   }
   document.querySelector<HTMLElement>('.tab-btn.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  connectRoom();
+}
+
+// Start the 3D room (when the browser can show it) and keep it in step with the screen.
+function connectRoom() {
+  void stageStart({
+    currentRoom: () => state.activeTab,
+    canReadSchools,
+    canReviewGames,
+    counts: () => ({
+      join_requests: state.pendingRequestsCount,
+      school_applications: state.pendingSchoolApplicationsCount,
+      game_reviews: state.pendingGameReviewsCount,
+      schools: state.schools.length,
+      invites: state.invites.filter((invite) => invite.status === 'active').length,
+    }),
+    pick: (room) => { void showTab(room); },
+    isBlocked: () => confirmIsOpen() || hasOpenRowMenu()
+      || !!document.querySelector('.modal-backdrop, dialog[open]'),
+  });
+  stageSync();
+  stageGo(state.activeTab);
 }
 
 // Roving tabindex: the strip is one tab stop; left/right/Home/End move between rooms.
@@ -696,8 +722,10 @@ function renderHomeTab(): string {
   ].join('');
 
   return `
-    <p class="eyebrow">${escapeHtml(`${today} · ${timeOfDay}`)}</p>
-    <h2 class="home-headline">처리할 일 ${pendingTotal()}건</h2>
+    <div class="home-overlay">
+      <p class="eyebrow">${escapeHtml(`${today} · ${timeOfDay}`)}</p>
+      <h2 class="home-headline">처리할 일 ${pendingTotal()}건</h2>
+    </div>
     <div class="card-grid">${boards}</div>
   `;
 }
