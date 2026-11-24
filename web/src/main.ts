@@ -423,7 +423,7 @@ function renderLogin() {
         <div class="auth-card">
           <div class="auth-header">
             <h1>생각쑥쑥 관리실 ${envBadge}</h1>
-            <p>학교 및 가입 초대 코드 관리 전용 시스템 (2단계)</p>
+            <p>학교·가입 요청·초대 코드를 관리하는 운영자 전용 화면</p>
           </div>
           ${alertHtml}
           <form id="login-form" class="auth-form">
