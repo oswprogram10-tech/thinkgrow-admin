@@ -1262,3 +1262,160 @@ textarea.setup-url {
 
   .preview-grid { grid-template-columns: 1fr; }
 }
+
+/* ── 3D 관리실 (body.room-3d) ──────────────────────────────────────────
+   3D가 켜진 때만 쓴다. 꺼지면 위의 2D 규칙이 그대로 남는다.
+   종이 자리(--sheet-*)와 body.room-arrived는 room/stage.ts가 넣는다.
+   #tab-content는 render()가 매번 새로 만들므로 자리를 요소가 아니라 루트 변수에 둔다. */
+#room-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  touch-action: pan-y;
+  cursor: grab;
+}
+#room-stage[hidden] { display: none; }
+#room-stage.grabbing { cursor: grabbing; }
+
+body.room-3d { overflow: hidden; }
+body.room-3d .dashboard-main { max-width: none; padding: 0; }
+body.room-3d .dashboard-main > .alert {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(640px, calc(100vw - 24px));
+}
+
+/* 벽에 걸린 종이: 3D 종이와 같은 자리·크기에 꼭 맞게 뜬다 */
+body.room-3d #tab-content.wall-panel {
+  position: fixed;
+  z-index: 10;
+  left: var(--sheet-left, 0);
+  top: var(--sheet-top, 0);
+  width: var(--sheet-width, 0);
+  height: var(--sheet-height, 0);
+  max-width: none;
+  margin: 0;
+  padding: 22px 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: 0;
+  border-bottom: 0;
+  border-radius: 3px;
+  box-shadow: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .28s ease, visibility 0s linear .28s;
+}
+body.room-3d.room-arrived #tab-content.wall-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity .28s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.room-3d #tab-content.wall-panel,
+  body.room-3d.room-arrived #tab-content.wall-panel { transition: none; }
+}
+
+/* 방 이름은 벽에 그려져 있으므로 읽기용으로만 남긴다 */
+body.room-3d #tab-content .room-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 홈: 종이 없이 왼쪽 위 머리말만. 판은 3D 판이 대신하고, 판 카드는 읽기·키보드용으로 남긴다 */
+body.room-3d #tab-content.wall-panel[data-room="home"] {
+  left: 24px;
+  top: 84px;
+  width: auto;
+  height: auto;
+  max-width: 360px;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+}
+body.room-3d.room-arrived #tab-content.wall-panel[data-room="home"] { pointer-events: none; }
+body.room-3d .home-overlay .home-headline { margin-bottom: 12px; }
+body.room-3d #tab-content[data-room="home"] .card-grid {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+body.room-3d #tab-content[data-room="home"] .card-grid:focus-within {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: auto;
+}
+body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  outline: 0;
+  background: var(--adm-glass);
+  box-shadow: none;
+}
+body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board-note,
+body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board-unit,
+body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board-go { display: none; }
+body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board-name { font: 600 13px var(--adm-sans); }
+body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board-count { font: 700 13px var(--adm-sans); margin: 0; }
+body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board:focus-visible { outline: 2px solid var(--adm-focus); outline-offset: 2px; }
+
+/* 양옆 벽 이동 버튼(넓은 화면만) */
+.room-step {
+  position: fixed;
+  top: 50%;
+  z-index: 25;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--adm-glass);
+  color: var(--adm-text);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--adm-shadow);
+  cursor: pointer;
+}
+.room-step:hover { background: var(--adm-surface-2); }
+.room-step.prev { left: 12px; }
+.room-step.next { right: 12px; }
+
+@media (max-width: 700px) {
+  .room-step { display: none; }
+  body.room-3d #tab-content.wall-panel { padding: 14px 12px; }
+  body.room-3d #tab-content.wall-panel[data-room="home"] {
+    left: 16px;
+    right: 16px;
+    top: 70px;
+    max-width: none;
+    padding: 0;
+  }
+}

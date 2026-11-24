@@ -182,7 +182,7 @@ async function main() {
   };
 
   try {
-    browser = spawn(edge, ['--headless', '--disable-extensions', '--disable-gpu', '--no-first-run',
+    browser = spawn(edge, ['--headless', '--disable-extensions', '--disable-gpu', '--disable-3d-apis', '--no-first-run',
       '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'],
     { windowsHide: true, stdio: 'ignore' });
     for (let attempt = 0; !existsSync(join(profile, 'DevToolsActivePort')); attempt++) {

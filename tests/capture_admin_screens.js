@@ -15,12 +15,16 @@ const { join, resolve, basename, dirname, extname } = require('node:path');
 const root = resolve(__dirname, '..');
 const dist = join(root, 'web', 'dist');
 // Usage: node tests/capture_admin_screens.js [screen ...] ; CAPTURE_DIR names the folder under docs/ui-screens.
-// With no screen names, only the newest screens (the last four below) are taken.
-const out = join(root, 'docs', 'ui-screens', process.env.CAPTURE_DIR || 'ADM-ROOM-02');
+// CAPTURE_3D=1 runs the browser with software WebGL (SwiftShader) so the 3D room shows; without it
+// the browser runs without WebGL (--disable-gpu --disable-3d-apis) and the 2D screens are captured.
+// With no screen names, only the newest screens (the last ones below) are taken.
+// 'turn' takes three shots of the turn from home to the school applications wall (1280, light).
+const out = join(root, 'docs', 'ui-screens', process.env.CAPTURE_DIR || 'ADM-ROOM-03');
+const use3d = process.env.CAPTURE_3D === '1';
 const allScreens = ['login', 'home', 'schools', 'invites', 'join-requests', 'school-applications',
   'game-reviews', 'audit', 'modal-school-admins',
-  'menu-schools', 'confirm-revoke', 'confirm-assign', 'confirm-reject'];
-const screens = process.argv.length > 2 ? process.argv.slice(2) : allScreens.slice(-4);
+  'menu-schools', 'confirm-revoke', 'confirm-assign', 'confirm-reject', 'turn'];
+const screens = process.argv.length > 2 ? process.argv.slice(2) : ['home', 'join-requests', 'schools', 'confirm-revoke', 'turn'];
 const widths = [1280, 390];
 const edge = join(process.env['ProgramFiles(x86)'] || 'C:/Program Files (x86)',
   'Microsoft/Edge/Application/msedge.exe');
@@ -299,14 +303,25 @@ async function main() {
       await evaluate(`document.querySelector('.btn-school-app-reject').click()`);
       await waitFor('!!document.querySelector("#app-confirm[open]")');
       await evaluate(`document.getElementById('confirm-input').value = '서류가 부족합니다'`);
+    } else if (name === 'turn') {
+      await waitFor('!!document.querySelector(".card-grid")');
     } else {
       throw new Error('Unknown screen: ' + name);
     }
-    await sleep(400);
+    if (use3d && name !== 'login') {
+      // Wait until the camera has stopped in front of the wall and the paper has faded in.
+      await waitFor('document.body.classList.contains("room-3d") && !!document.body.dataset.roomArrived');
+      await sleep(700);
+    } else {
+      await sleep(400);
+    }
   }
 
   try {
-    browser = spawn(edge, ['--headless', '--disable-extensions', '--disable-gpu', '--no-first-run',
+    const gpuArgs = use3d
+      ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+      : ['--disable-gpu', '--disable-3d-apis'];
+    browser = spawn(edge, ['--headless', '--disable-extensions', ...gpuArgs, '--no-first-run',
       '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'],
     { windowsHide: true, stdio: 'ignore' });
     for (let attempt = 0; !existsSync(join(profile, 'DevToolsActivePort')); attempt++) {
@@ -334,23 +349,51 @@ async function main() {
 
     for (const name of screens) {
       state.loginMode = name === 'login';
-      for (const width of widths) {
+      if (name === 'turn' && !use3d) throw new Error('turn needs CAPTURE_3D=1');
+      for (const width of name === 'turn' ? [1280] : widths) {
         const height = width === 390 ? 844 : 900;
         await send('Emulation.setDeviceMetricsOverride', {
           width, height, deviceScaleFactor: 1, mobile: width < 700,
         });
-        for (const theme of ['light', 'dark']) {
+        for (const theme of name === 'turn' ? ['light'] : ['light', 'dark']) {
           await send('Page.navigate', { url: `${base}/` });
           await waitFor('document.readyState === "complete"');
           await evaluate(`localStorage.setItem('thinkgrow-theme', ${JSON.stringify(theme)})`);
           await send('Page.reload', { ignoreCache: true });
           await waitFor('document.readyState === "complete"');
           await openScreen(name);
-          const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: name !== 'menu-schools' });
-          const file = join(out, `${name}-${theme}-${width}.png`);
-          writeFileSync(file, Buffer.from(shot.data, 'base64'));
-          captured.push(file);
-          console.log(file);
+          const is3d = await evaluate('document.body.classList.contains("room-3d")');
+          const snap = async label => {
+            const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !is3d && name !== 'menu-schools' });
+            const file = join(out, `${label}-${theme}-${width}.png`);
+            writeFileSync(file, Buffer.from(shot.data, 'base64'));
+            captured.push(file);
+            console.log(file);
+          };
+          if (name === 'turn') {
+            // Home to the school applications wall: two steps (about one second). A screenshot takes
+            // longer than that, so the page clock is frozen and moved by hand: the shots land at
+            // the start, the middle and the end of the turn.
+            await evaluate(`(() => {
+              const realRaf = window.requestAnimationFrame.bind(window);
+              window.__clock = performance.now();
+              performance.now = () => window.__clock;
+              window.requestAnimationFrame = cb => realRaf(() => cb(window.__clock));
+            })()`);
+            await clickTab('school_applications');
+            await evaluate('window.__clock += 120');
+            await sleep(300);
+            await snap('turn-start');
+            await evaluate('window.__clock += 400');
+            await sleep(300);
+            await snap('turn-mid');
+            await evaluate('window.__clock += 3000');
+            await waitFor('document.body.dataset.roomArrived === "school_applications"');
+            await sleep(700);
+            await snap('turn-end');
+          } else {
+            await snap(name);
+          }
         }
       }
     }

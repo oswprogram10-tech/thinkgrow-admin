@@ -14,5 +14,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // The 3D room (three.js) is its own lazily loaded chunk, about 515 kB.
+    chunkSizeWarningLimit: 560,
   },
 });
