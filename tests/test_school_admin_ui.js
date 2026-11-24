@@ -160,6 +160,7 @@ async function main() {
   let socket;
   const pending = new Map();
   const errors = [];
+  let nativeDialogs = 0;
   let sequence = 0;
 
   const send = (method, params = {}) => new Promise((done, fail) => {
@@ -196,6 +197,7 @@ async function main() {
     socket.addEventListener('message', event => {
       const message = JSON.parse(event.data);
       if (message.method === 'Page.javascriptDialogOpening') {
+        nativeDialogs += 1;
         send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
         return;
       }
@@ -228,6 +230,35 @@ async function main() {
     })()`);
     assert.equal(switchedAtOnce, true, 'schools tab renders synchronously on click');
     await waitFor('!document.body.classList.contains("is-busy")');
+
+    // Row actions: one visible button, the rest in the "more" menu.
+    const row = await evaluate(`(() => {
+      const visible = [...document.querySelectorAll('.data-table tbody tr .actions > button')]
+        .map(node => node.textContent.trim() || node.getAttribute('aria-label'));
+      const menu = document.querySelector('.data-table tbody tr .menu');
+      return { visible, hidden: menu.hidden, items: [...menu.querySelectorAll('[role=menuitem]')].map(n => n.textContent.trim()) };
+    })()`);
+    assert.deepEqual(row.visible, ['초대 코드', '합성 학교 더보기']);
+    assert.equal(row.hidden, true);
+    assert.deepEqual(row.items, ['정보 수정', '소속 교사', '학교 관리자']);
+    // Keyboard: open with ArrowDown on the button, move with arrows, Esc returns focus.
+    // A background refresh may redraw the row just before the key arrives, so retry the whole step.
+    for (let attempt = 0; ; attempt++) {
+      await evaluate(`document.querySelector('[data-menu]').focus()`);
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+      await sleep(300);
+      if (await evaluate('!document.querySelector(".menu").hidden && document.activeElement.textContent.trim() === "정보 수정"')) break;
+      assert(attempt < 5, 'ArrowDown on the more button should open the menu');
+    }
+    assert.equal(await evaluate(`document.querySelector('[data-menu]').getAttribute('aria-expanded')`), 'true');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+    await waitFor('document.activeElement.textContent.trim() === "소속 교사"');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await waitFor('document.querySelector(".menu").hidden && document.activeElement === document.querySelector("[data-menu]")');
+
     await evaluate(`(() => {
       const button = [...document.querySelectorAll('button')]
         .find(node => node.textContent.trim() === '학교 관리자');
@@ -242,16 +273,40 @@ async function main() {
       document.getElementById('school-admin-email').value = 'person@example.invalid';
       document.querySelector('#form-assign-school-admin button[type="submit"]').click();
     })()`);
+    // The in-page confirmation (not a native dialog) asks first; cancel keeps the form.
+    await waitFor('!!document.querySelector("#app-confirm[open]")');
+    // Esc on the confirmation closes only the confirmation, not the modal under it.
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await waitFor('!document.querySelector("#app-confirm[open]")');
+    assert.equal(await evaluate('!!document.querySelector(".modal-dialog")'), true, 'modal stays open after Esc on confirm');
+    assert.equal(calls.length, 0, 'Esc must not call the API');
+    await evaluate(`document.querySelector('#form-assign-school-admin button[type="submit"]').click()`);
+    await waitFor('!!document.querySelector("#app-confirm[open]")');
+    assert.equal(await evaluate(`document.getElementById('app-confirm').parentElement === document.body`), true);
+    assert.equal(await evaluate(`document.getElementById('confirm-ok').className`), 'btn btn-primary');
+    await evaluate(`document.getElementById('confirm-cancel').click()`);
+    await waitFor('!document.querySelector("#app-confirm[open]")');
+    assert.equal(calls.length, 0, 'cancel must not call the API');
+    assert.equal(await evaluate('!!document.getElementById("school-admin-setup-url")'), false);
+    await evaluate(`document.querySelector('#form-assign-school-admin button[type="submit"]').click()`);
+    await waitFor('!!document.querySelector("#app-confirm[open]")');
+    await evaluate(`document.getElementById('confirm-ok').click()`);
     await waitFor('!!document.getElementById("school-admin-setup-url")');
     const setupUrl = await evaluate('document.getElementById("school-admin-setup-url").value');
     assert.equal(setupUrl, 'https://example.invalid/setup-secret');
 
     await evaluate(`document.querySelector('.btn-deactivate-school-admin').click()`);
+    await waitFor('!!document.querySelector("#app-confirm[open]")');
+    assert.equal(await evaluate(`document.getElementById('confirm-ok').className`), 'btn btn-danger');
+    assert.equal(await evaluate(`document.activeElement.id`), 'confirm-cancel');
+    await evaluate(`document.getElementById('confirm-ok').click()`);
     await waitFor('document.body.textContent.includes("합성 관리자 · person@example.invalid · 해제됨")');
     assert.equal(calls.length, 2);
     assert(calls.every(call => call.csrf === 'synthetic-csrf'));
     assert.deepEqual(calls[0].body, { name: '합성 관리자', email: 'person@example.invalid' });
     assert.equal(await evaluate('!!document.getElementById("school-admin-setup-url")'), false);
+    assert.equal(nativeDialogs, 0, 'native browser dialogs must never open');
     assert.deepEqual(errors, []);
     console.log('Synthetic operator browser flow passed.');
   } finally {

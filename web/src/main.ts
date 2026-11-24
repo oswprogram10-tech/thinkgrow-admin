@@ -28,6 +28,8 @@ import {
   touchAdminSession,
 } from './api';
 import { createSessionActivity } from './session-activity';
+import { appAlert, appConfirm, appConfirmWithInput, confirmIsOpen } from './confirm-dialog';
+import { hasOpenRowMenu, installRowMenus, rowMenu } from './row-menu';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
 import { bindThemeToggle, getTheme, themeToggleHtml } from './theme';
@@ -172,6 +174,7 @@ const state: AppState = {
 };
 
 const appContainer = document.getElementById('app') as HTMLElement;
+installRowMenus();
 
 let closeActiveModal: (() => void) | null = null;
 let modalKeyListenerAttached = false;
@@ -285,6 +288,7 @@ async function refreshData() {
 function userIsEditing(): boolean {
   const active = document.activeElement;
   if (active && appContainer.contains(active) && active.matches('input, textarea, select')) return true;
+  if (confirmIsOpen() || hasOpenRowMenu()) return true;
   return !!appContainer.querySelector('.modal-backdrop, dialog[open]');
 }
 
@@ -718,10 +722,13 @@ function renderSchoolsTab(): string {
         <td data-label="등록일"><small>${escapeHtml(school.created_at.slice(0, 10))}</small></td>
         <td>
           <div class="actions">
-            <button class="btn btn-secondary btn-sm btn-edit-school" data-id="${escapeHtml(school.school_id)}">수정</button>
             <button class="btn btn-primary btn-sm btn-school-invites" data-id="${escapeHtml(school.school_id)}">초대 코드</button>
-            <button class="btn btn-secondary btn-sm btn-school-members" data-id="${escapeHtml(school.school_id)}">소속 교사</button>
-            ${state.admin?.permissions.includes('schools.write') ? `<button class="btn btn-secondary btn-sm btn-school-admins" data-id="${escapeHtml(school.school_id)}">학교 관리자</button>` : ''}
+            ${rowMenu(school.name, [
+              { label: '정보 수정', className: 'btn-edit-school', attrs: { 'data-id': school.school_id } },
+              { label: '소속 교사', className: 'btn-school-members', attrs: { 'data-id': school.school_id } },
+              ...(state.admin?.permissions.includes('schools.write')
+                ? [{ label: '학교 관리자', className: 'btn-school-admins', attrs: { 'data-id': school.school_id } }] : []),
+            ])}
           </div>
         </td>
       </tr>
@@ -796,8 +803,10 @@ function renderInvitesTab(): string {
         <td>
           <div class="actions">
           ${!isRevoked ? `
-            <button class="btn btn-secondary btn-sm btn-rotate-invite" data-id="${escapeHtml(inv.invite_id)}" data-rev="${inv.revision}">코드 회전</button>
-            <button class="btn btn-danger btn-sm btn-revoke-invite" data-id="${escapeHtml(inv.invite_id)}" data-rev="${inv.revision}">폐기</button>
+            <button class="btn btn-ghost-danger btn-sm btn-revoke-invite" data-id="${escapeHtml(inv.invite_id)}" data-rev="${inv.revision}">폐기</button>
+            ${rowMenu(`제${inv.generation}세대 초대 코드`, [
+              { label: '코드 회전', className: 'btn-rotate-invite', attrs: { 'data-id': inv.invite_id, 'data-rev': String(inv.revision) } },
+            ])}
           ` : '<small>종료됨</small>'}
           </div>
         </td>
@@ -877,9 +886,7 @@ function renderJoinRequestsTab(): string {
         <td data-label="신청 일시"><small>${escapeHtml(req.created_at.slice(0, 16).replace('T', ' '))}</small></td>
         <td>
           <div class="actions">
-            <button class="btn btn-primary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">
-              상세보기
-            </button>
+            <button class="btn btn-secondary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">심사하기</button>
           </div>
         </td>
       </tr>
@@ -951,7 +958,6 @@ function renderSchoolApplicationsTab(): string {
   const rows = state.schoolApplications.map((app) => {
     const [label, cls] = SCHOOL_APPLICATION_LABELS[app.status] || [app.status, 'badge-info'];
     const pending = app.status === 'pending' && canWrite;
-    const reasonId = `school-app-reason-${escapeHtml(app.application_id)}`;
     return `
       <tr>
         <td><strong>${escapeHtml(app.school_name)}</strong><br /><small>${escapeHtml(app.region)}${app.institution_code ? ` · ${escapeHtml(app.institution_code)}` : ''}</small></td>
@@ -961,10 +967,10 @@ function renderSchoolApplicationsTab(): string {
         <td>
           ${pending ? `
             <div class="actions">
-              <button class="btn btn-primary btn-sm btn-school-app-approve" data-id="${escapeHtml(app.application_id)}">승인</button>
-              ${app.school_id ? '' : `
-                <input type="text" id="${reasonId}" class="search-input reason-input" maxlength="500" placeholder="반려 사유(선택)" aria-label="반려 사유" />
-                <button class="btn btn-danger btn-sm btn-school-app-reject" data-id="${escapeHtml(app.application_id)}">반려</button>`}
+              <button class="btn btn-accent btn-sm btn-school-app-approve" data-id="${escapeHtml(app.application_id)}">승인</button>
+              ${app.school_id ? '' : rowMenu(`${app.school_name} 신청`, [
+                { label: '반려', className: 'btn-school-app-reject', attrs: { 'data-id': app.application_id } },
+              ])}
             </div>
           ` : ''}
         </td>
@@ -1050,9 +1056,7 @@ function renderGameReviewsTab(): string {
         <td data-label="제출 일시"><small>${escapeHtml((game.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
         <td>
           <div class="actions">
-            <button class="btn btn-primary btn-sm btn-review-game" data-id="${escapeHtml(game.id)}">
-              ${game.status === 'pending_review' ? '검토하기' : '상세보기'}
-            </button>
+            <button class="btn btn-secondary btn-sm btn-review-game" data-id="${escapeHtml(game.id)}">살펴보기</button>
           </div>
         </td>
       </tr>`).join('');
@@ -1746,7 +1750,10 @@ function attachDashboardEvents() {
           if (copyCodeBtn) copyCodeBtn.textContent = '코드 복사';
         }, 2000);
       } catch {
-        alert('클립보드 복사에 실패했습니다. 수동으로 텍스트를 복사하세요.');
+        void appAlert({
+          title: '코드를 복사하지 못했습니다',
+          text: '화면의 코드를 직접 골라 복사해 주세요.',
+        });
       }
     });
   }
@@ -1775,7 +1782,14 @@ function attachDashboardEvents() {
     btn.addEventListener('click', async (e) => {
       const id = (e.currentTarget as HTMLElement).dataset.id;
       const rev = parseInt((e.currentTarget as HTMLElement).dataset.rev || '1', 10);
-      if (id && confirm('정말 이 초대 코드를 폐기하시겠습니까? 폐기 후에는 새 가입 신청을 접수할 수 없습니다.')) {
+      const schoolName = state.schools.find((x) => x.school_id === state.selectedSchoolId)?.name || '이';
+      if (id && await appConfirm({
+        eyebrow: '되돌릴 수 없음',
+        danger: true,
+        title: `${schoolName} 초대 코드를 폐기할까요?`,
+        text: '이 코드로는 더 이상 가입 신청을 받을 수 없습니다. 이미 가입한 교사에게는 영향이 없습니다.',
+        okLabel: '폐기하기',
+      })) {
         try {
           await revokeInvite(id, { expected_revision: rev });
           state.infoMessage = '초대 코드가 성공적으로 폐기되었습니다.';
@@ -1845,6 +1859,8 @@ function attachDashboardEvents() {
   closeActiveModal = closeModal;
   if (!modalKeyListenerAttached) {
     document.addEventListener('keydown', (event) => {
+      // A confirmation or "more" menu on top handles its own Esc.
+      if (confirmIsOpen() || event.defaultPrevented) return;
       if (event.key === 'Escape' && state.activeModal && closeActiveModal) {
         event.preventDefault();
         closeActiveModal();
@@ -1869,7 +1885,11 @@ function attachDashboardEvents() {
     if (!data || data.busy) return;
     const name = (document.getElementById('school-admin-name') as HTMLInputElement).value.trim();
     const email = (document.getElementById('school-admin-email') as HTMLInputElement).value.trim();
-    if (!confirm(`${data.school.name}의 학교 관리자로 ${name} (${email})을 지정할까요?`)) return;
+    if (!await appConfirm({
+      title: `${data.school.name}의 학교 관리자로 지정할까요?`,
+      text: `${name} (${email})에게 설정 메일이 갑니다.`,
+      okLabel: '지정하기',
+    })) return;
     data.busy = true; data.error = ''; data.setupUrl = ''; data.setupEmailed = false; render();
     try {
       const result = await assignSchoolAdmin(data.school.school_id, {name, email});
@@ -1888,7 +1908,14 @@ function attachDashboardEvents() {
     button.addEventListener('click', async (event) => {
       const data = state.modalData;
       const adminId = (event.currentTarget as HTMLElement).dataset.id;
-      if (!data || !adminId || data.busy || !confirm('이 학교 관리자의 권한을 해제할까요? 해제한 이메일은 다시 지정할 수 없습니다.')) return;
+      if (!data || !adminId || data.busy) return;
+      if (!await appConfirm({
+        danger: true,
+        title: '이 학교 관리자의 권한을 해제할까요?',
+        text: '해제한 이메일은 다시 지정할 수 없습니다.',
+        okLabel: '해제하기',
+      })) return;
+      if (data.busy) return;
       data.busy = true; data.error = ''; data.setupUrl = ''; render();
       try {
         await deactivateSchoolAdmin(data.school.school_id, adminId);
@@ -2157,7 +2184,15 @@ function attachDashboardEvents() {
       const id = (e.currentTarget as HTMLElement).dataset.id;
       const app = state.schoolApplications.find((row) => row.application_id === id);
       if (!app) return;
-      const reason = (document.getElementById(`school-app-reason-${app.application_id}`) as HTMLInputElement | null)?.value.trim();
+      const asked = await appConfirmWithInput({
+        eyebrow: '반려',
+        danger: true,
+        title: `${app.school_name} 신청을 반려할까요?`,
+        okLabel: '반려하기',
+        input: { label: '반려 사유(선택)', maxLength: 500 },
+      });
+      if (!asked.ok) return;
+      const reason = asked.value;
       try {
         await rejectSchoolApplication(app.application_id, app.revision, reason || undefined);
         state.infoMessage = `'${app.school_name}' 학교 신청을 반려했습니다.`;

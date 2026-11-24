@@ -210,6 +210,65 @@ button { font: inherit; color: inherit; }
   padding: 0 14px;
   font-size: 13px;
 }
+.btn-accent { color: var(--adm-accent-text); border-color: color-mix(in srgb, var(--adm-accent) 60%, transparent); }
+.btn-accent:hover:not(:disabled) { background: var(--adm-accent-soft); }
+.btn-ghost-danger { color: var(--adm-danger); border-color: color-mix(in srgb, var(--adm-danger) 55%, transparent); }
+.btn-ghost-danger:hover:not(:disabled) { background: var(--adm-danger-soft); }
+.btn-icon { width: 44px; padding: 0; }
+.btn-sm.btn-icon { width: 36px; padding: 0; }
+
+/* 더보기 메뉴(표나 종이 밖으로 나와도 잘리지 않게 고정 위치) */
+.menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-line);
+  border-radius: 14px;
+  box-shadow: var(--adm-shadow);
+}
+.menu[hidden] { display: none; }
+.menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--adm-text);
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+.menu button:hover, .menu button:focus-visible { background: var(--adm-surface-2); }
+
+/* 화면 안 확인창 */
+dialog.confirm {
+  border: 1px solid var(--adm-line-strong);
+  padding: 0;
+  margin: auto;
+  border-radius: 22px;
+  width: min(440px, calc(100vw - 32px));
+  background: var(--adm-surface);
+  color: var(--adm-text);
+  box-shadow: 0 30px 80px rgba(40, 25, 10, .35);
+}
+:root[data-theme="dark"] dialog.confirm { box-shadow: none; border-color: var(--adm-line-strong); }
+dialog.confirm::backdrop { background: rgba(42, 33, 25, .38); backdrop-filter: blur(3px); }
+.confirm-body { padding: 28px 28px 8px; }
+.confirm-body .eyebrow { margin-bottom: 8px; }
+.confirm-body h2 { font-family: var(--adm-serif); font-size: 22px; margin: 0 0 10px; line-height: 1.35; overflow-wrap: anywhere; }
+.confirm-body p { margin: 0; color: var(--adm-muted); font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.confirm-body .eyebrow { color: var(--adm-clay-text); }
+.confirm-field { margin-top: 16px; }
+.confirm-field[hidden], .confirm-body p[hidden] { display: none; }
+.confirm-field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.confirm-field input { width: 100%; }
+.confirm-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 20px 28px 24px; }
+.confirm-foot .btn[hidden] { display: none; }
 
 /* ── 로딩·알림 ── */
 .loading-screen {
@@ -1197,6 +1256,8 @@ textarea.setup-url {
     color: var(--adm-muted);
   }
   .wall-panel .actions { justify-content: flex-start; padding-top: 8px; }
+  .confirm-body { padding: 24px 20px 8px; }
+  .confirm-foot { padding: 16px 20px 20px; }
   .wall-panel .data-table .col-revision { display: none; }
 
   .preview-grid { grid-template-columns: 1fr; }
