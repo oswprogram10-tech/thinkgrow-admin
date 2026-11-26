@@ -203,6 +203,21 @@ export interface MembershipLinkCommitRequest {
 export interface MembershipLinkCommitResponse {
   success: boolean;
   membership: SchoolMember;
+  teacher_app_synced?: boolean;
+  teacher_app_error?: string | null;
+  teacher_app_error_code?: string | null;
+}
+
+export interface MembershipLinkSyncRequest {
+  request_id: string;
+  teacher_id: string;
+  school_id: string;
+}
+
+export interface MembershipLinkSyncResponse {
+  success: boolean;
+  teacher_app_synced: boolean;
+  membership: SchoolMember;
 }
 
 export interface GameLocalCompat {

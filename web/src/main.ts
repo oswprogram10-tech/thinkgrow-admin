@@ -21,6 +21,7 @@ import {
   logoutAdminSession,
   pingServer,
   previewMembershipLink,
+  syncMembershipLink,
   revokeInvite,
   rotateInvite,
   updateSchool,
@@ -112,6 +113,8 @@ interface AppState {
   membershipLinkTeacherIdInput: string;
   isMembershipPreviewLoading: boolean;
   isMembershipCommitLoading: boolean;
+  membershipSyncTeacherId: string | null;
+  membershipSyncBusy: boolean;
   membershipModalError: string | null;
   membershipModalSuccess: string | null;
 
@@ -167,6 +170,8 @@ const state: AppState = {
   membershipLinkTeacherIdInput: '',
   isMembershipPreviewLoading: false,
   isMembershipCommitLoading: false,
+  membershipSyncTeacherId: null,
+  membershipSyncBusy: false,
   membershipModalError: null,
   membershipModalSuccess: null,
 
@@ -1479,6 +1484,9 @@ function renderSchoolMembersModal(): string {
         <td>${stateBadge}</td>
         <td><small>${escapeHtml(m.joined_at ? m.joined_at.slice(0, 10) : '-')}</small></td>
         <td><small>rev ${m.revision}</small></td>
+        <td>${m.state === 'active' ? rowMenu(`${m.display_name || m.teacher_id} 소속`, [
+          { label: '교사 앱에 다시 반영', className: 'btn-resync-member', attrs: { 'data-teacher-id': m.teacher_id } },
+        ]) : ''}</td>
       </tr>
     `;
   }).join('');
@@ -1487,6 +1495,9 @@ function renderSchoolMembersModal(): string {
     ? `<div class="alert alert-danger">${escapeHtml(state.membershipModalError)}</div>`
     : state.membershipModalSuccess
     ? `<div class="alert alert-info">${escapeHtml(state.membershipModalSuccess)}</div>`
+    : '';
+  const resyncHtml = state.membershipSyncTeacherId
+    ? `<div class="row-end"><button type="button" class="btn btn-primary btn-sm" id="btn-resync-teacher-app" ${state.membershipSyncBusy ? 'disabled' : ''}>${state.membershipSyncBusy ? '반영 중...' : '교사 앱에 다시 반영'}</button></div>`
     : '';
 
   return `
@@ -1501,6 +1512,7 @@ function renderSchoolMembersModal(): string {
         </div>
         <div class="modal-body">
           ${modalAlertHtml}
+          ${resyncHtml}
 
           <!-- Section 1: Member Directory -->
           <div>
@@ -1527,10 +1539,11 @@ function renderSchoolMembersModal(): string {
                     <th>상태</th>
                     <th>소속일</th>
                     <th>버전</th>
+                    <th aria-label="작업"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${members.length > 0 ? memberRows : `<tr><td colspan="6" class="empty-state">등록된 소속 교사가 없습니다.</td></tr>`}
+                  ${members.length > 0 ? memberRows : `<tr><td colspan="7" class="empty-state">등록된 소속 교사가 없습니다.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -1727,6 +1740,7 @@ function attachDashboardEvents() {
         state.previewMembershipLinkData = null;
         state.membershipModalError = null;
         state.membershipModalSuccess = null;
+        state.membershipSyncTeacherId = null;
         state.schoolMembersFilterState = '';
         state.membershipLinkTeacherIdInput = '';
         render();
@@ -1878,6 +1892,7 @@ function attachDashboardEvents() {
     state.previewMembershipLinkData = null;
     state.membershipModalError = null;
     state.membershipModalSuccess = null;
+    state.membershipSyncTeacherId = null;
     render();
   };
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
@@ -2038,14 +2053,21 @@ function attachDashboardEvents() {
       render();
 
       try {
-        await commitMembershipLink({
+        const committed = await commitMembershipLink({
           request_id: reqId,
           teacher_id: prev.teacher_id,
           school_id: prev.school_id,
           preview_token: prev.preview_token,
           expected_revision: prev.expected_revision,
         });
-        state.membershipModalSuccess = `'${prev.teacher_name}' 교사의 '${school.name}' 소속 연결이 확정되었습니다.`;
+        if (committed.teacher_app_synced === false) {
+          state.membershipModalError = committed.teacher_app_error
+            || '학교 명부에는 연결했지만 교사 앱에 반영하지 못했습니다.';
+          state.membershipSyncTeacherId = prev.teacher_id;
+        } else {
+          state.membershipModalSuccess = '소속을 연결했습니다. 교사가 다시 로그인하면 학교가 보입니다.';
+          state.membershipSyncTeacherId = null;
+        }
         state.previewMembershipLinkData = null;
         state.membershipLinkTeacherIdInput = '';
         await loadSchoolMembers(school.school_id);
@@ -2057,6 +2079,36 @@ function attachDashboardEvents() {
       }
     });
   }
+
+  const runResync = async (teacherId: string) => {
+    const school = state.selectedMemberSchool;
+    if (!school || state.membershipSyncBusy) return;
+    const reqId = 'req_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+    state.membershipSyncBusy = true;
+    state.membershipModalError = null;
+    state.membershipModalSuccess = null;
+    render();
+    try {
+      await syncMembershipLink({ request_id: reqId, teacher_id: teacherId, school_id: school.school_id });
+      state.membershipModalSuccess = '교사 앱에 반영했습니다. 교사가 다시 로그인하면 학교가 보입니다.';
+      state.membershipSyncTeacherId = null;
+    } catch (err: any) {
+      state.membershipModalError = err.message || '교사 앱에 반영하지 못했습니다.';
+      state.membershipSyncTeacherId = teacherId;
+    } finally {
+      state.membershipSyncBusy = false;
+      render();
+    }
+  };
+  document.getElementById('btn-resync-teacher-app')?.addEventListener('click', () => {
+    if (state.membershipSyncTeacherId) void runResync(state.membershipSyncTeacherId);
+  });
+  document.querySelectorAll('.btn-resync-member').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const teacherId = btn.getAttribute('data-teacher-id');
+      if (teacherId) void runResync(teacherId);
+    });
+  });
 
   // Form: Create School
   const formCreateSch = document.getElementById('form-create-school');
