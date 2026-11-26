@@ -12,6 +12,8 @@ import {
   MembershipLinkCommitResponse,
   MembershipLinkPreviewRequest,
   MembershipLinkPreviewResponse,
+  MembershipLinkSyncRequest,
+  MembershipLinkSyncResponse,
   School,
   SchoolAdminAssignment,
   SchoolAdminList,
@@ -386,6 +388,15 @@ export async function commitMembershipLink(
   data: MembershipLinkCommitRequest
 ): Promise<MembershipLinkCommitResponse> {
   return request<MembershipLinkCommitResponse>('/api/admin/membership-links/commit', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function syncMembershipLink(
+  data: MembershipLinkSyncRequest
+): Promise<MembershipLinkSyncResponse> {
+  return request<MembershipLinkSyncResponse>('/api/admin/membership-links/sync', {
     method: 'POST',
     body: JSON.stringify(data),
   });

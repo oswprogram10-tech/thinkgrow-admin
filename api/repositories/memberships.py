@@ -9,7 +9,9 @@ from fastapi import HTTPException
 from google.cloud.firestore_v1.base_query import FieldFilter
 from api.config import settings
 from api.firebase_init import get_firestore_client
-from api.integrations.teacher_directory import get_teacher_record
+from api.integrations.teacher_directory import (
+    TEACHER_APP_SYNC_MESSAGE, get_teacher_record, project_teacher_membership,
+)
 from api.models.errors import AdminAppException, SchoolNotFoundException
 from api.repositories.audit import record_audit_event
 from api.repositories.firestore import run_in_transaction
@@ -319,6 +321,8 @@ def commit_membership_link(
     # intentionally not claimed. The membership write remains atomic in this DB.
     teacher_data = get_teacher_record(teacher_id)
 
+    school_name_holder: Dict[str, str] = {}
+
     def _txn_commit(transaction):
         # A. Idempotency reservation check inside transaction
         existing_result_id = check_and_reserve_operation(
@@ -329,6 +333,7 @@ def commit_membership_link(
             payload_data=payload_dict,
             db=db,
         )
+        school_name_holder.clear()
         if existing_result_id:
             existing_snap = db.collection(MEMBERSHIPS_COLLECTION).document(teacher_id).get(transaction=transaction)
             if existing_snap.exists:
@@ -347,6 +352,8 @@ def commit_membership_link(
                 status_code=409,
                 retryable=False,
             )
+
+        school_name_holder["name"] = school_data.get("name", "")
 
         # C. Teacher identity was freshly checked by the authenticated directory API.
         if teacher_data.get("active") is not True:
@@ -455,4 +462,98 @@ def commit_membership_link(
 
         return new_membership
 
-    return run_in_transaction(db, _txn_commit)
+    membership = run_in_transaction(db, _txn_commit)
+
+    # The registry is confirmed. Copy it to the teacher service outside the
+    # transaction; a failure here is reported, never raised.
+    school_name = school_name_holder.get("name")
+    if school_name is None:  # idempotent replay: the transaction did not read the school
+        school_snap = db.collection(SCHOOLS_COLLECTION).document(school_id).get()
+        school_name = (school_snap.to_dict() or {}).get("name", "") if school_snap.exists else ""
+    synced, error_message, error_code = _project_and_audit(
+        request_id=request_id, teacher_id=teacher_id, school_id=school_id,
+        school_name=school_name, membership=membership, admin_uid=admin_uid, db=db,
+    )
+    result = dict(membership)
+    result["teacher_app_synced"] = synced
+    result["teacher_app_error"] = error_message
+    result["teacher_app_error_code"] = error_code
+    return result
+
+
+def _project_and_audit(
+    request_id: str, teacher_id: str, school_id: str, school_name: str,
+    membership: Dict[str, Any], admin_uid: str, db,
+) -> Tuple[bool, Optional[str], Optional[str]]:
+    """Call the teacher service and audit the outcome. Never raises."""
+    error_message: Optional[str] = None
+    error_code: Optional[str] = None
+    try:
+        project_teacher_membership(
+            teacher_id,
+            school_id=school_id,
+            school_name=school_name,
+            joined_at=str(membership.get("joined_at", "")),
+            revision=int(membership.get("revision", 1)),
+        )
+    except AdminAppException as exc:
+        error_message, error_code = exc.message, exc.code
+    except Exception:
+        error_message = TEACHER_APP_SYNC_MESSAGE
+        error_code = "TEACHER_APP_SYNC_FAILED"
+    synced = error_code is None
+    summary = {"school_id": school_id}
+    if error_code:
+        summary["error_code"] = error_code
+    try:
+        record_audit_event(
+            admin_uid=admin_uid,
+            action="membership.teacher_app_sync",
+            target_type="teacher",
+            target_id=teacher_id,
+            after_summary=summary,
+            result="success" if synced else "failure",
+            request_id=request_id,
+            db=db,
+        )
+    except Exception:
+        pass  # an audit write problem must not turn a confirmed link into an error
+    return synced, error_message, error_code
+
+
+def sync_membership_projection(
+    request_id: str,
+    teacher_id: str,
+    school_id: str,
+    admin_uid: str,
+    db = None,
+) -> Dict[str, Any]:
+    """Re-send an already confirmed registry membership to the teacher service."""
+    if db is None:
+        db = get_firestore_client()
+
+    membership_snap = db.collection(MEMBERSHIPS_COLLECTION).document(teacher_id).get()
+    membership = (membership_snap.to_dict() or {}) if membership_snap.exists else {}
+    if membership.get("state") != "active" or membership.get("school_id") != school_id:
+        raise AdminAppException(
+            code="MEMBERSHIP_NOT_ACTIVE",
+            message="해당 학교에 활성 소속된 교사만 교사 앱에 다시 반영할 수 있습니다.",
+            status_code=409,
+            retryable=False,
+        )
+    school_snap = db.collection(SCHOOLS_COLLECTION).document(school_id).get()
+    if not school_snap.exists:
+        raise SchoolNotFoundException(f"학교({school_id})를 찾을 수 없습니다.")
+    school_name = (school_snap.to_dict() or {}).get("name", "")
+
+    synced, error_message, error_code = _project_and_audit(
+        request_id=request_id, teacher_id=teacher_id, school_id=school_id,
+        school_name=school_name, membership=membership, admin_uid=admin_uid, db=db,
+    )
+    if not synced:
+        conflict = error_code != "TEACHER_APP_SYNC_FAILED"
+        raise AdminAppException(
+            code=error_code, message=error_message,
+            status_code=409 if conflict else 502, retryable=not conflict,
+        )
+    return membership
