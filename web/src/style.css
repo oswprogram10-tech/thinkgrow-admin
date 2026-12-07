@@ -446,6 +446,14 @@ body.is-busy::before {
   font-weight: 600;
   color: var(--adm-text);
 }
+/* 이름표 옆 짧은 설명(굵지 않게, 한 줄 아래) */
+.form-group .label-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--adm-muted);
+}
 
 .form-group input,
 .form-group select,
@@ -1197,6 +1205,7 @@ textarea.setup-url {
   background-color: var(--adm-surface-2);
   border-top: 1px solid var(--adm-line);
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
 }

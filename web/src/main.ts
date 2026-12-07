@@ -1364,12 +1364,10 @@ function renderGameReviewModal(game: GameSubmission): string {
           ${pkg?.entry_preview ? `<h4 class="sub-heading">시작 파일 미리보기${pkg.entry_preview_truncated ? ' (앞부분)' : ''}</h4><pre class="code-preview">${escapeHtml(pkg.entry_preview)}</pre>` : ''}
           ${isPending ? `
             <hr class="modal-divider" />
-            <button class="btn btn-primary" id="btn-game-approve">승인</button>
             <div class="form-group">
-              <label for="game-reject-reason">거절 사유 (교사에게 표시됨)</label>
+              <label for="game-reject-reason">거절 사유 <span class="label-hint">거절할 때만 적습니다. 교사에게 보입니다.</span></label>
               <input type="text" id="game-reject-reason" maxlength="1000" placeholder="예: 학생 개인정보가 들어 있습니다" />
             </div>
-            <button class="btn btn-danger" id="btn-game-reject">거절</button>
           ` : ''}
           ${isApproved ? `
             <div class="detail-box danger">
@@ -1385,6 +1383,10 @@ function renderGameReviewModal(game: GameSubmission): string {
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="modal-close-bottom-btn">닫기</button>
+          ${isPending ? `
+            <button type="button" class="btn btn-ghost-danger" id="btn-game-reject">거절</button>
+            <button type="button" class="btn btn-primary" id="btn-game-approve">승인</button>
+          ` : ''}
         </div>
       </div>
     </div>

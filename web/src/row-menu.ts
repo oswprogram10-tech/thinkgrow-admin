@@ -1,6 +1,7 @@
 // Row actions: one visible button per table row, the rest behind a "more"
 // menu. The menu is position:fixed so it is never clipped by the table or the
-// paper, and opens upward when the bottom strip would cover it.
+// paper, opens upward when the bottom strip would cover it, and follows its
+// row while the list scrolls.
 
 export interface RowMenuItem {
   label: string;
@@ -25,8 +26,14 @@ export function rowMenu(label: string, items: RowMenuItem[]): string {
     + `</button><div class="menu" role="menu" hidden>${list}</div>`;
 }
 
-// Height of the bottom room strip the menu must not hide behind.
+// Height of the bottom room strip the menu must not hide behind, when it
+// cannot be measured. On phones the strip is two rows, so measure it.
 const BOTTOM_STRIP = 90;
+function usableBottom(): number {
+  const strip = document.querySelector<HTMLElement>('.tab-nav');
+  const top = strip && strip.offsetParent !== null ? strip.getBoundingClientRect().top : window.innerHeight;
+  return Math.min(window.innerHeight - BOTTOM_STRIP, top - 8);
+}
 
 function openMenuEl(): HTMLElement | null {
   return document.querySelector<HTMLElement>('.menu:not([hidden])');
@@ -48,18 +55,63 @@ export function closeRowMenus(returnFocus = false): void {
   if (returnFocus && trigger && trigger.isConnected) trigger.focus();
 }
 
+// Where the menu goes: under the trigger, or above it when the bottom strip
+// would cover it. Kept inside the window on both sides.
+function placeMenu(trigger: HTMLElement, menu: HTMLElement): void {
+  const r = trigger.getBoundingClientRect();
+  const mh = menu.offsetHeight;
+  const mw = menu.offsetWidth;
+  menu.style.left = `${Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8))}px`;
+  menu.style.top = `${r.bottom + 6 + mh > usableBottom() ? r.top - 6 - mh : r.bottom + 6}px`;
+}
+
+// Pure: is any part of the trigger still inside every clipping box (the
+// scrolling paper, the table, the window)? Boxes are {top,bottom,left,right}.
+export interface Box { top: number; bottom: number; left: number; right: number }
+export function isBoxVisible(target: Box, clips: Box[]): boolean {
+  return clips.every((c) => target.bottom > c.top && target.top < c.bottom
+    && target.right > c.left && target.left < c.right);
+}
+
+function clipBoxes(el: HTMLElement): Box[] {
+  const boxes: Box[] = [{ top: 0, left: 0, bottom: usableBottom(), right: window.innerWidth }];
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const style = getComputedStyle(p);
+    if (/(auto|scroll|hidden|clip)/.test(style.overflowX + style.overflowY)) boxes.push(p.getBoundingClientRect());
+  }
+  return boxes;
+}
+
+// Scrolling the list moves the menu with its row; it closes only once the
+// row's "more" button has scrolled out of sight (same idea as Floating UI's
+// autoUpdate + hide middleware, written here without the library).
+let follow = 0;
+function followTrigger(): void {
+  if (follow) return;
+  follow = requestAnimationFrame(() => {
+    follow = 0;
+    const menu = openMenuEl();
+    const trigger = triggerOf(menu);
+    if (!menu || !trigger) return;
+    if (!trigger.isConnected || !isBoxVisible(trigger.getBoundingClientRect(), clipBoxes(trigger))) {
+      const hadFocus = menu.contains(document.activeElement);
+      closeRowMenus();
+      // Keep keyboard focus somewhere sensible instead of on a hidden item.
+      if (hadFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
+      return;
+    }
+    placeMenu(trigger, menu);
+  });
+}
+
 function openMenu(trigger: HTMLElement): void {
   const menu = trigger.nextElementSibling as HTMLElement | null;
   if (!menu || !menu.classList.contains('menu')) return;
   closeRowMenus();
   menu.hidden = false;
   trigger.setAttribute('aria-expanded', 'true');
-  const r = trigger.getBoundingClientRect();
-  const mh = menu.offsetHeight;
-  const mw = menu.offsetWidth;
-  menu.style.left = `${Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8))}px`;
-  menu.style.top = `${r.bottom + 6 + mh > window.innerHeight - BOTTOM_STRIP ? r.top - 6 - mh : r.bottom + 6}px`;
-  menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  placeMenu(trigger, menu);
+  menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
 }
 
 let installed = false;
@@ -105,13 +157,17 @@ export function installRowMenus(): void {
   document.addEventListener('scroll', (e) => {
     const t = e.target as Element | null;
     if (t instanceof Element && t.closest('.menu')) return;
-    closeRowMenus();
-  }, true);
-  // Phone browsers resize the height as the address bar moves; only a width change closes the menu.
+    if (openMenuEl()) followTrigger();
+  }, { capture: true, passive: true });
+  // Phone browsers resize the height as the address bar moves: follow the row.
+  // A width change re-flows the table, so the menu closes then.
   let lastWidth = window.innerWidth;
   window.addEventListener('resize', () => {
-    if (window.innerWidth === lastWidth) return;
-    lastWidth = window.innerWidth;
-    closeRowMenus();
+    if (window.innerWidth !== lastWidth) {
+      lastWidth = window.innerWidth;
+      closeRowMenus();
+      return;
+    }
+    if (openMenuEl()) followTrigger();
   });
 }
