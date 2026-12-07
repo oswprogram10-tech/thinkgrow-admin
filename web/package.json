@@ -10,6 +10,8 @@
     "test": "node test-ui-escape.mjs && node test-session-activity.mjs && node test-confirm-dialog.mjs && node test-no-native-dialogs.mjs && node test-room-layout.mjs && node test-messages.mjs && node test-audit-words.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/hahmlet": "5.3.1",
+    "@fontsource-variable/noto-sans-kr": "5.3.2",
     "firebase": "^10.14.0",
     "three": "0.170.0"
   },

@@ -51,8 +51,9 @@ export interface RoomHandle {
 const WALL_DISTANCE = 12.5; // from the room centre to a wall
 const DRAG_THRESHOLD_PX = 8;
 
-const SERIF = '"Noto Serif KR", "Batang", "바탕", serif';
-const SANS = '"Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif';
+// Same fonts as the page (--adm-serif / --adm-sans), shipped with the app.
+const SERIF = '"Hahmlet Variable", "Noto Serif KR", "Batang", "바탕", serif';
+const SANS = '"Noto Sans KR Variable", "Noto Sans KR", "Malgun Gothic", sans-serif';
 
 interface Palette {
   wall: number; floor: number; sky: number; ground: number; hemi: number;
@@ -125,13 +126,44 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
   const lamp = new THREE.PointLight(0xffb46a, 0, 16, 1.5);
   scene.add(lamp);
 
+  /* Korean web fonts arrive in many small files, one per range of characters.
+     A canvas draws with whatever is already loaded and never fetches the
+     missing pieces itself, so every text drawn on a texture is noted here;
+     when some of its characters are not loaded yet they are fetched and the
+     textures are painted again once (each font+text is asked for only once). */
+  const askedGlyphs = new Set<string>();
+  let glyphLoads: Promise<unknown>[] = [];
+  const noteGlyphs = (font: string, text: string) => {
+    if (!text || !document.fonts) return;
+    const key = `${font}|${text}`;
+    if (askedGlyphs.has(key)) return;
+    askedGlyphs.add(key);
+    try {
+      if (!document.fonts.check(font, text)) glyphLoads.push(document.fonts.load(font, text));
+    } catch { /* an odd font string: draw with what there is */ }
+  };
+  let repaintAfterFonts: () => void = () => {};
+  const flushGlyphLoads = () => {
+    if (glyphLoads.length === 0) return;
+    const loads = glyphLoads;
+    glyphLoads = [];
+    Promise.allSettled(loads).then(() => repaintAfterFonts());
+  };
+
   /* materials and textures shared by every wall */
   const canvasTex = (w: number, h: number, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void) => {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
     const x = c.getContext('2d');
-    if (x) draw(x, w, h);
+    if (x) {
+      const fillText = x.fillText.bind(x);
+      x.fillText = (text: string, px: number, py: number, maxWidth?: number) => {
+        noteGlyphs(x.font, text);
+        if (maxWidth === undefined) fillText(text, px, py); else fillText(text, px, py, maxWidth);
+      };
+      draw(x, w, h);
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
@@ -553,6 +585,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     boards.forEach(paintBoard);
     frames.forEach(paintFrame);
     paintSheets();
+    flushGlyphLoads();
   }
 
   /* ── theme ── */
@@ -826,11 +859,9 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
   yaw = 0;
   placeCamera();
   raf = requestAnimationFrame(frame);
-  // Text is drawn from system fonts; draw again once they are ready (bounded wait).
-  Promise.race([
-    Promise.all([document.fonts.load(`700 80px ${SERIF}`), document.fonts.load(`600 40px ${SANS}`)]),
-    new Promise((r) => setTimeout(r, 1500)),
-  ]).then(() => { if (!destroyed) { paintAll(); needRender = true; } }).catch(() => {});
+  // Draw the text again once the font pieces noted while painting have arrived.
+  repaintAfterFonts = () => { if (!destroyed) { paintAll(); needRender = true; } };
+  flushGlyphLoads();
 
   return {
     setRooms(next) {
@@ -853,6 +884,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       Object.assign(counts, next);
       boards.forEach(paintBoard);
       frames.forEach(paintFrame);
+      flushGlyphLoads();
       needRender = true;
     },
     go,

@@ -19,9 +19,12 @@
 
 활성 방 띠는 글자색(`--adm-text`)을 바탕으로 쓰는 진한 알약이다. 파랑(`--adm-focus`)은 키보드 초점 표시에만 쓴다.
 
-## 3. 글꼴 (외부 글꼴·CDN 없음)
-- 제목(화면 제목, 방 이름, 홈 헤드라인, 모달 제목): `"Noto Serif KR", "Batang", "바탕", "AppleMyungjo", serif` (`--adm-serif`)
-- 본문·표·버튼: `"Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif` (`--adm-sans`)
+## 3. 글꼴 (Google Fonts에서 고르고, 파일은 앱과 함께 배포 · CDN 없음)
+- 제목(화면 제목, 방 이름, 홈 헤드라인, 모달 제목, 3D 벽 글씨와 큰 숫자): **Hahmlet** — `"Hahmlet Variable", "Noto Serif KR", "Batang", "바탕", "AppleMyungjo", serif` (`--adm-serif`)
+- 본문·표·버튼: **Noto Sans KR** — `"Noto Sans KR Variable", "Noto Sans KR", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif` (`--adm-sans`)
+- 글꼴 파일은 Fontsource 패키지(`@fontsource-variable/hahmlet`, `@fontsource-variable/noto-sans-kr`, SIL OFL 1.1)로 넣어 빌드 결과에 함께 들어간다(`web/src/fonts.ts`). 실행 중에 Google 서버에서 받지 않으므로 오프라인에서도 같은 모습이고, 접속 기록이 외부로 나가지 않는다. 라이선스 전문은 `web/public/licenses/`.
+- 한글은 글자 범위별 작은 파일로 나뉘어 있어 화면에 쓰인 글자의 파일만 받는다. 3D 벽처럼 캔버스에 그리는 글씨는 쓰인 글자를 먼저 받아 둔 뒤 다시 그린다(`scene.ts`의 `noteGlyphs`).
+- 고른 이유(2026-12-07 비교): Gowun Batang·Nanum Myeongjo는 굵은 글씨가 가늘어 벽의 큰 숫자·제목이 약해 보였고, Noto Serif KR은 무난하지만 딱딱했다. Hahmlet은 굵기가 100~900으로 자유롭고 굵게 써도 작은 크기에서 잘 읽힌다. 본문은 표·숫자가 많아 가장 또렷한 Noto Sans KR로 했다(IBM Plex Sans KR·Gothic A1과 비교).
 - 한글 줄바꿈은 `word-break: keep-all`.
 
 ## 4. 화면 구성 (2D, ADM-ROOM-01)

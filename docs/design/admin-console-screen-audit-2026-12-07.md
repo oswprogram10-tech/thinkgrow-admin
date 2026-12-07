@@ -474,3 +474,32 @@
 - 승인을 누르면 전처럼 확인 창이 먼저 뜹니다(이번 확인에서는 취소함).
 
 **확인한 것**: 웹 단위 시험(메뉴가 가려졌는지 판단하는 시험 추가) 통과, 형식 검사 통과, 서버 시험 통과. 화면 확인 중 쓰기 요청은 모두 가짜 응답으로 막아 두었고, 실제로 나간 쓰기는 없었습니다.
+
+## 19. 글꼴 적용 (2026-12-07 추가)
+
+Google Fonts 목록에서 한글 글꼴을 골라 적용했습니다.
+
+- **제목·방 이름·3D 벽 글씨와 큰 숫자: Hahmlet**, **본문·표·버튼: Noto Sans KR**.
+- 고른 과정 ([비교 1](admin-console-screens-2026-12-07/after-fix-1-3/196-font-compare-1.webp), [비교 2](admin-console-screens-2026-12-07/after-fix-1-3/196-font-compare-2.webp)):
+  - 같은 견본(벽 제목, 판, 표 한 줄, 설명 문장)을 다섯 가지 조합으로 그려 비교했습니다.
+  - Gowun Batang과 Nanum Myeongjo는 굵은 글씨가 가늘어 큰 숫자와 벽 제목이 약해 보였습니다.
+  - Noto Serif KR은 무난하지만 딱딱했습니다.
+  - Hahmlet은 굵기를 100~900 사이에서 고를 수 있고, 굵게 써도 작은 크기에서 잘 읽혀 3D 벽 글씨에 맞았습니다.
+  - 본문은 표와 숫자가 많아 가장 또렷한 Noto Sans KR로 했습니다(IBM Plex Sans KR, Gothic A1과 비교).
+- **글꼴 파일은 앱과 함께 배포합니다.**
+  - 디자인 문서의 "외부 글꼴·CDN을 불러오지 않는다(오프라인에서도 같은 모습)" 원칙을 지키려고, 실행 중에 Google 서버에서 받지 않게 했습니다.
+  - 대신 같은 글꼴을 Fontsource 패키지(`@fontsource-variable/hahmlet` 5.3.1, `@fontsource-variable/noto-sans-kr` 5.3.2)로 넣었습니다.
+  - 두 글꼴 모두 SIL Open Font License 1.1이라 함께 배포할 수 있습니다. 라이선스 전문은 `web/public/licenses/`에 넣어 사이트와 함께 나갑니다.
+  - Fontsource는 Google Fonts의 같은 파일을 묶어 주는 오픈소스 프로젝트로, 꾸준히 관리되고 있습니다(확인한 날 기준 최신판이 하루 전에 나옴).
+- **받는 양**: 한글은 글자 범위별로 잘게 나뉜 파일로 들어 있고(전체 214개, 5.6MB), 화면에 쓰인 글자의 파일만 받습니다.
+  - 첫 접속 때 약 0.5MB(파일 18~20개)를 받고, 그다음에는 브라우저에 저장된 것을 씁니다.
+  - 확인하는 동안 외부 서버로 나간 요청은 없었습니다.
+- **3D 벽 글씨**: 캔버스에 그리는 글씨는 브라우저가 필요한 글꼴 조각을 스스로 받지 않습니다. 그래서 벽에 쓰는 글자를 먼저 받아 둔 뒤 한 번 더 그리게 했습니다(`scene.ts`).
+  - 전에는 글꼴이 없는 컴퓨터(예: Windows)에서 바탕체·맑은 고딕으로 보였을 것입니다. 지금은 어느 컴퓨터에서나 같은 글꼴로 보입니다. ([홈](admin-console-screens-2026-12-07/after-fix-1-3/191-home-font-3d-laptop.webp), [학교](admin-console-screens-2026-12-07/after-fix-1-3/192-schools-font-3d-laptop.webp), [대화상자](admin-console-screens-2026-12-07/after-fix-1-3/193-dialog-font-laptop.webp))
+- **함께 고친 것**:
+  - 2D 홈의 초대 코드 판에서 긴 학교 이름이 판 밖으로 나가던 것을, 판 안에서 줄을 바꾸고 두 줄을 넘으면 "…"로 줄이게 했습니다. ([사진](admin-console-screens-2026-12-07/after-fix-1-3/195-home-2d-note-laptop.webp))
+  - 처음 로딩 화면의 "관리자 시스템을 준비하는 중입니다..."를 "생각쑥쑥 관리실을 준비하는 중입니다..."로 맞췄습니다.
+- **알려진 제한**:
+  - 글꼴 선언이 많아 화면 스타일 파일이 30KB에서 166KB(압축 시 53KB)로 커졌습니다.
+  - 첫 접속 때 글꼴이 도착하기 전 아주 잠깐 기본 글꼴로 보였다가 바뀔 수 있습니다(`font-display: swap`).
+  - 제품 전체 디자인 시스템(`design-system.md`)의 `--tg-font`는 바꾸지 않았고, 관리실(`admin-room.md`, `admin-room-tokens.json`)만 바꿨습니다.

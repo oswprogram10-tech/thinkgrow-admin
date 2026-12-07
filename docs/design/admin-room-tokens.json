@@ -27,8 +27,8 @@
     "--adm-shadow":       {"light": "0 1px 2px rgba(60, 40, 20, .06), 0 10px 30px rgba(90, 60, 30, .10)", "dark": "0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px rgba(0, 0, 0, .25)"}
   },
   "fixed": {
-    "--adm-serif": "\"Noto Serif KR\", \"Batang\", \"바탕\", \"AppleMyungjo\", serif",
-    "--adm-sans": "\"Pretendard\", \"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", system-ui, sans-serif",
+    "--adm-serif": "\"Hahmlet Variable\", \"Noto Serif KR\", \"Batang\", \"바탕\", \"AppleMyungjo\", serif",
+    "--adm-sans": "\"Noto Sans KR Variable\", \"Noto Sans KR\", \"Pretendard\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", system-ui, sans-serif",
     "--adm-radius-sm": "10px"
   }
 }
