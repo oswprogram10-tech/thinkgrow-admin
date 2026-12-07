@@ -997,6 +997,8 @@ textarea.setup-url {
   max-height: 75vh;
   overflow-y: auto;
 }
+/* 내용이 길면 칸들이 짓눌리지 않고 창 전체가 스크롤된다 */
+.modal-body > * { flex-shrink: 0; }
 
 .modal-body p {
   color: var(--adm-muted);
@@ -1209,28 +1211,13 @@ textarea.setup-url {
   color: var(--adm-accent-text);
 }
 
-/* ── 좁은 화면 ── */
-@media (max-width: 700px) {
-  .navbar { padding: 10px 16px; }
-  .user-email,
-  .navbar .env,
-  .navbar .theme-label,
-  .navbar .logout-label { display: none; }
-  .navbar .btn { width: 44px; padding: 0; }
-
-  .auth-topbar { padding-left: 16px; padding-right: 16px; }
-  .auth-card { padding: 18px; }
-
-  .dashboard-main { padding: 76px 12px 120px; }
-  .wall-panel { padding: 18px 14px 22px; }
-  .room-title,
-  .home-headline { font-size: 26px; }
-  .room-head .btn { width: 100%; }
-
-  .filter-group { width: 100%; }
-  .filter-group .search-input,
-  .filter-group .select-input { flex: 1 1 100%; }
-
+/* 종이(표가 들어가는 판)가 좁으면 표를 카드로 바꾼다. 화면 폭이 아니라 종이 폭 기준이라
+   태블릿에서 3D 종이가 좁을 때도 오른쪽 칸·버튼이 잘리지 않는다. 홈은 크기가 내용에 맞춰지므로 제외 */
+#tab-content.wall-panel:not([data-room="home"]) {
+  container-type: inline-size;
+  container-name: paper;
+}
+@container paper (max-width: 760px) {
   .wall-panel .data-table,
   .wall-panel .data-table tbody,
   .wall-panel .data-table tr,
@@ -1256,9 +1243,33 @@ textarea.setup-url {
     color: var(--adm-muted);
   }
   .wall-panel .actions { justify-content: flex-start; padding-top: 8px; }
+  .wall-panel .data-table .col-revision { display: none; }
+}
+
+/* ── 좁은 화면 ── */
+@media (max-width: 700px) {
+  .navbar { padding: 10px 16px; }
+  .user-email,
+  .navbar .env,
+  .navbar .theme-label,
+  .navbar .logout-label { display: none; }
+  .navbar .btn { width: 44px; padding: 0; }
+
+  .auth-topbar { padding-left: 16px; padding-right: 16px; }
+  .auth-card { padding: 18px; }
+
+  .dashboard-main { padding: 76px 12px 120px; }
+  .wall-panel { padding: 18px 14px 22px; }
+  .room-title,
+  .home-headline { font-size: 26px; }
+  .room-head .btn { width: 100%; }
+
+  .filter-group { width: 100%; }
+  .filter-group .search-input,
+  .filter-group .select-input { flex: 1 1 100%; }
+
   .confirm-body { padding: 24px 20px 8px; }
   .confirm-foot { padding: 16px 20px 20px; }
-  .wall-panel .data-table .col-revision { display: none; }
 
   .preview-grid { grid-template-columns: 1fr; }
 }

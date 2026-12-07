@@ -73,6 +73,27 @@ export function fovFor(aspect: number, narrow: boolean, apothem: number): number
   return (2 * Math.atan(halfV) * 180) / Math.PI;
 }
 
+// The paper hung on a room wall (world units): width, height and the height of its centre.
+// Wide screens: a taller paper than before (its bottom just above the room strip, its top just
+// under the smaller wall title), so a laptop shows more rows.
+// Tall screens: the paper takes about 80% of the wall width that is in view, so on a tablet the
+// paper is wider than the old fixed width and leaves room for the side arrows.
+export const SHEET_WIDE = { width: 10.4, height: 5.35, centerY: 3.175 } as const;
+export const SHEET_NARROW = { minWidth: 5.9, maxWidth: 9.6, viewShare: 0.8, height: 8.7, centerY: 5.05 } as const;
+
+export function sheetSize(aspect: number, narrow: boolean, apothem: number): { width: number; height: number; centerY: number } {
+  if (!narrow) return { ...SHEET_WIDE };
+  const halfV = Math.tan((fovFor(aspect, true, apothem) * Math.PI) / 360);
+  const visibleWidth = 2 * halfV * apothem * aspect;
+  const width = Math.min(SHEET_NARROW.maxWidth, Math.max(SHEET_NARROW.minWidth, visibleWidth * SHEET_NARROW.viewShare));
+  return { width, height: SHEET_NARROW.height, centerY: SHEET_NARROW.centerY };
+}
+
+// The room name above the paper: height of its centre and its size.
+export function wallTitlePlace(narrow: boolean): { y: number; scale: number } {
+  return narrow ? { y: 10.35, scale: 0.66 } : { y: 6.66, scale: 0.72 };
+}
+
 // Room names as written on the walls (the same words as the bottom strip).
 export const ROOM_LABEL: Record<RoomId, string> = {
   home: '홈',

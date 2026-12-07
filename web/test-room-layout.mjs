@@ -16,7 +16,7 @@ writeFileSync(file, js);
 const rooms = await import(pathToFileURL(file).href);
 const {
   ROOM_ORDER, visibleRooms, yawFor, shortestDelta, nearestIndex, travelMs, isNarrow, fovFor,
-  TRAVEL_MAX_MS, boardRooms,
+  TRAVEL_MAX_MS, boardRooms, sheetSize, wallTitlePlace, VIEW_WIDE,
 } = rooms;
 
 const near = (actual, expected, eps = 1e-9) => assert.ok(Math.abs(actual - expected) < eps, `${actual} !~ ${expected}`);
@@ -92,5 +92,28 @@ const ultra = fovFor(3, false, A);
 near(ultra, deg(7.6 / 2 / A));
 const squareish = fovFor(0.9, false, A);
 near(squareish, deg(12.5 / 2 / (A * 0.9)));
+
+// sheetSize: the paper on a room wall.
+// Wide: one fixed paper, inside the part of the wall that is always in view, and below the title.
+const wideSheet = sheetSize(1280 / 800, false, A);
+assert.deepEqual(wideSheet, sheetSize(1920 / 1080, false, A));
+assert.ok(wideSheet.width < VIEW_WIDE.width);
+const wideTop = wideSheet.centerY + wideSheet.height / 2;
+const wideBottom = wideSheet.centerY - wideSheet.height / 2;
+near(wideBottom, 0.5, 1e-9);
+assert.ok(wideTop < wallTitlePlace(false).y - 0.6, 'paper stays under the room title');
+assert.ok(wideTop - wideBottom > 4.55 * 1.15, 'taller than the old paper (4.55)');
+// Narrow: about 80% of the wall width in view, never narrower than the old paper (5.9).
+const visibleWidth = (aspect) => 2 * Math.tan((fovFor(aspect, true, A) * Math.PI) / 360) * A * aspect;
+const tablet = sheetSize(768 / 1024, true, A);
+near(tablet.width, visibleWidth(768 / 1024) * 0.8, 1e-9);
+assert.ok(tablet.width > 8 && tablet.width < 8.5, `tablet paper ${tablet.width}`);
+near(sheetSize(390 / 844, true, A).width, 5.9); // phone keeps the old width
+assert.ok(sheetSize(0.849, true, A).width <= 9.6);
+for (const aspect of [0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.849]) {
+  const s = sheetSize(aspect, true, A);
+  assert.ok(s.width <= visibleWidth(aspect) + 1e-9, `paper fits the view at ${aspect}`);
+  assert.equal(s.height, 8.7);
+}
 
 console.log('room layout tests passed');

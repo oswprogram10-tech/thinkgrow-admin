@@ -9,6 +9,8 @@ import {
   ROOM_SUB,
   boardRooms,
   fovFor,
+  sheetSize,
+  wallTitlePlace,
   isNarrow,
   nearestIndex,
   shortestDelta,
@@ -416,10 +418,10 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
   }
 
   function layoutSheets() {
+    sheet = sheetSize(camera.aspect, narrow, A);
+    const place = wallTitlePlace(narrow);
     sheets.forEach((s) => {
-      const W = narrow ? 5.9 : 10.4;
-      const H = narrow ? 8.7 : 4.55;
-      const cy = narrow ? 5.05 : 3.0;
+      const { width: W, height: H, centerY: cy } = sheet;
       s.sheet.scale.set(W, H, 1); s.sheet.position.y = cy;
       s.shadowCard.scale.set(W, H, 1); s.shadowCard.position.y = cy;
       s.battenTop.scale.x = W + 0.3; s.battenTop.position.set(0, cy + H / 2 + 0.02, 0.1);
@@ -432,8 +434,8 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
         s.nails[i].position.set(sx, nailY, 0.07);
         str.scale.y = nailY - top; str.position.set(sx, (top + nailY) / 2, 0.1); str.rotation.z = 0;
       });
-      s.title.position.y = narrow ? 10.35 : 6.25;
-      s.title.scale.setScalar(narrow ? 0.66 : 0.9);
+      s.title.position.y = place.y;
+      s.title.scale.setScalar(place.scale);
       s.plant.group.visible = !narrow;
     });
   }
@@ -495,6 +497,12 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     f.faceMat.needsUpdate = true;
   }
 
+  // Texture size with the paper's shape (rounded to 20px so dragging a window edge does not repaint each step).
+  function sheetTexSize(): [number, number] {
+    const r = (v: number) => Math.round(v / 20) * 20;
+    return narrow ? [r((880 * sheet.width) / sheet.height), 880] : [1040, r((1040 * sheet.height) / sheet.width)];
+  }
+
   // The 3D paper has the same ground colour as the HTML paper; from far away it shows only faint lines.
   function paintSheets() {
     const paper = cssVar('--adm-surface');
@@ -502,7 +510,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     const ink = cssVar('--adm-muted');
     sheets.forEach((s) => {
       s.sheetMat.map?.dispose();
-      const [w, h] = narrow ? [600, 880] : [1040, 456];
+      const [w, h] = sheetTexSize(); // same shape as the paper, so the lines are not stretched
       s.sheetMat.map = canvasTex(w, h, (x) => {
         x.fillStyle = paper; x.fillRect(0, 0, w, h);
         x.fillStyle = ink; x.globalAlpha = 0.3;
@@ -546,6 +554,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
 
   /* ── screen size ── */
   let narrow = false;
+  let sheet = sheetSize(16 / 10, false, A);
   let camY = 3.6;
   let lookY = 3.35;
   function resize() {
@@ -565,8 +574,9 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     if (homeTitle) homeTitle.visible = !narrow;
     frames.forEach((f) => { f.mesh.position.x = narrow ? Math.sign(f.baseX) * 1.0 : f.baseX; });
     homePlants.forEach((p) => { p.group.visible = !narrow; });
+    const texBefore = sheetTexSize().join('x');
     layoutSheets();
-    if (narrow !== wasNarrow) paintSheets();
+    if (narrow !== wasNarrow || sheetTexSize().join('x') !== texBefore) paintSheets();
     camera.fov = fovFor(camera.aspect, narrow, A);
     camY = narrow ? 5.6 : 3.6;
     lookY = narrow ? 5.4 : 3.35;

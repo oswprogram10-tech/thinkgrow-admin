@@ -1,0 +1,299 @@
+[
+ {
+  "name": "10-join-requests",
+  "vp": "laptop",
+  "paper": "1075x550",
+  "table": "1008/1008",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "20-school-applications",
+  "vp": "laptop",
+  "paper": "1075x550",
+  "table": "1023/1023",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "30-game-reviews",
+  "vp": "laptop",
+  "paper": "1075x550",
+  "table": "1023/1023",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "31-game-review-detail",
+  "vp": "laptop",
+  "paper": "1075x550",
+  "table": "1023/1023",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ".file-list 77/77, .code-preview 106/106"
+ },
+ {
+  "name": "40-schools",
+  "vp": "laptop",
+  "paper": "1075x550",
+  "table": "1008/1008",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "50-school-members",
+  "vp": "laptop",
+  "paper": "1075x550",
+  "table": "1008/1008",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ".scroll-table 218/448"
+ },
+ {
+  "name": "60-invites",
+  "vp": "laptop",
+  "paper": "1075x550",
+  "table": "1023/1023",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "70-audit",
+  "vp": "laptop",
+  "paper": "1075x550",
+  "table": "1008/1008",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "10-join-requests",
+  "vp": "desktop",
+  "paper": "1492x764",
+  "table": "1440/1440",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "20-school-applications",
+  "vp": "desktop",
+  "paper": "1492x764",
+  "table": "1440/1440",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "30-game-reviews",
+  "vp": "desktop",
+  "paper": "1492x764",
+  "table": "1440/1440",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "31-game-review-detail",
+  "vp": "desktop",
+  "paper": "1492x764",
+  "table": "1440/1440",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ".file-list 77/77, .code-preview 106/106"
+ },
+ {
+  "name": "40-schools",
+  "vp": "desktop",
+  "paper": "1492x764",
+  "table": "1440/1440",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "50-school-members",
+  "vp": "desktop",
+  "paper": "1492x764",
+  "table": "1440/1440",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ".scroll-table 218/448"
+ },
+ {
+  "name": "60-invites",
+  "vp": "desktop",
+  "paper": "1492x764",
+  "table": "1440/1440",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "70-audit",
+  "vp": "desktop",
+  "paper": "1492x764",
+  "table": "1425/1425",
+  "clippedRight": 0,
+  "cards": "table",
+  "modal": ""
+ },
+ {
+  "name": "10-join-requests",
+  "vp": "tablet",
+  "paper": "621x644",
+  "table": "569/569",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "20-school-applications",
+  "vp": "tablet",
+  "paper": "621x644",
+  "table": "569/569",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "30-game-reviews",
+  "vp": "tablet",
+  "paper": "621x644",
+  "table": "569/569",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "31-game-review-detail",
+  "vp": "tablet",
+  "paper": "621x644",
+  "table": "569/569",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ".file-list 77/77, .code-preview 106/106"
+ },
+ {
+  "name": "40-schools",
+  "vp": "tablet",
+  "paper": "621x644",
+  "table": "569/569",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "50-school-members",
+  "vp": "tablet",
+  "paper": "621x644",
+  "table": "569/569",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ".scroll-table 218/448"
+ },
+ {
+  "name": "60-invites",
+  "vp": "tablet",
+  "paper": "621x644",
+  "table": "569/569",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "70-audit",
+  "vp": "tablet",
+  "paper": "621x644",
+  "table": "569/569",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "10-join-requests",
+  "vp": "phone",
+  "paper": "362x531",
+  "table": "338/338",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "20-school-applications",
+  "vp": "phone",
+  "paper": "362x531",
+  "table": "338/338",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "30-game-reviews",
+  "vp": "phone",
+  "paper": "362x531",
+  "table": "338/338",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "31-game-review-detail",
+  "vp": "phone",
+  "paper": "362x531",
+  "table": "338/338",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ".file-list 77/77, .code-preview 142/142"
+ },
+ {
+  "name": "40-schools",
+  "vp": "phone",
+  "paper": "362x531",
+  "table": "338/338",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "50-school-members",
+  "vp": "phone",
+  "paper": "362x531",
+  "table": "338/338",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ".scroll-table 218/583"
+ },
+ {
+  "name": "60-invites",
+  "vp": "phone",
+  "paper": "362x531",
+  "table": "338/338",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "70-audit",
+  "vp": "phone",
+  "paper": "362x531",
+  "table": "338/338",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ },
+ {
+  "name": "91-schools-2d-fallback",
+  "vp": "tablet",
+  "paper": "720x1670",
+  "table": "656/656",
+  "clippedRight": 0,
+  "cards": "block",
+  "modal": ""
+ }
+]

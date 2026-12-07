@@ -1917,7 +1917,8 @@ function attachDashboardEvents() {
     if (dialog && !dialog.contains(document.activeElement)) {
       const firstField = dialog.querySelector<HTMLElement>(
         'input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
-      (firstField || dialog.querySelector<HTMLElement>('.modal-close'))?.focus();
+      // Keep the dialog scrolled to the top (details first) even when the first field is further down.
+      (firstField || dialog.querySelector<HTMLElement>('.modal-close'))?.focus({ preventScroll: true });
     }
   }
 
