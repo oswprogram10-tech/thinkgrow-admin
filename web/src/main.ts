@@ -30,8 +30,8 @@ import {
 } from './api';
 import { createSessionActivity } from './session-activity';
 import { appAlert, appConfirm, appConfirmWithInput, confirmIsOpen } from './confirm-dialog';
-import { joinStatusLabel, loginErrorText, shortDateTime } from './messages';
-import { AUDIT_ACTION_GROUPS, auditActionLabel, auditActor, auditResult, auditSummary, auditTargetType } from './audit-words';
+import { joinStatusLabel, loginErrorText, shortDate, shortDateTime, shortTime } from './messages';
+import { AUDIT_ACTION_GROUPS, auditActionLabel, auditActor, auditResult, auditSummary, auditTargetType, hideFinishedStarts } from './audit-words';
 import { hasOpenRowMenu, installRowMenus, rowMenu } from './row-menu';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
@@ -67,6 +67,8 @@ interface AppState {
   activeTab: 'home' | 'schools' | 'school_applications' | 'invites' | 'join_requests' | 'game_reviews' | 'audit';
   loading: boolean;
   loginError: string | null;
+  // Email typed in a failed login, so the redrawn form keeps it. Cleared on success.
+  loginEmail: string;
   infoMessage: string | null;
   errorMessage: string | null;
   reauthMessage: string | null;
@@ -134,6 +136,7 @@ const state: AppState = {
   activeTab: 'home',
   loading: true,
   loginError: null,
+  loginEmail: '',
   infoMessage: null,
   errorMessage: null,
   reauthMessage: null,
@@ -511,11 +514,11 @@ function renderLogin() {
           <form id="login-form" class="auth-form">
             <div class="form-group">
               <label for="email">관리자 이메일</label>
-              <input type="email" id="email" required placeholder="이메일 주소" autofocus autocomplete="username" />
+              <input type="email" id="email" required placeholder="이메일 주소" ${state.loginEmail ? '' : 'autofocus'} autocomplete="username" value="${escapeHtml(state.loginEmail)}" />
             </div>
             <div class="form-group">
               <label for="password">비밀번호</label>
-              <input type="password" id="password" required placeholder="비밀번호를 입력하세요" autocomplete="current-password" />
+              <input type="password" id="password" required placeholder="비밀번호를 입력하세요" ${state.loginEmail ? 'autofocus' : ''} autocomplete="current-password" />
             </div>
             <button type="submit" id="submit-btn" class="btn btn-primary">
               관리자 로그인
@@ -533,6 +536,7 @@ function renderLogin() {
 
   const form = document.getElementById('login-form') as HTMLFormElement;
   const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+  if (state.loginEmail) (document.getElementById('password') as HTMLInputElement).focus();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -548,6 +552,7 @@ function renderLogin() {
       const res = await loginWithEmailAndPassword(emailInput.value.trim(), passInput.value);
       state.admin = res.admin;
       state.loginError = null;
+      state.loginEmail = '';
       state.reauthMessage = null;
       state.errorMessage = null;
       await refreshData();
@@ -555,6 +560,7 @@ function renderLogin() {
     } catch (err: any) {
       console.error('Login error:', err);
       state.loginError = loginErrorText(err);
+      state.loginEmail = emailInput.value.trim();
       render();
     }
   });
@@ -808,12 +814,12 @@ function renderSchoolsTab(): string {
 
     return `
       <tr>
-        <td><strong>${escapeHtml(school.name)}</strong><br/><small class="mono">${escapeHtml(school.school_id)}</small></td>
+        <td><strong>${escapeHtml(school.name)}</strong></td>
         <td data-label="지역">${escapeHtml(school.region)}</td>
         <td data-label="기관 코드">${escapeHtml(school.institution_code || '-')}</td>
         <td data-label="상태">${statusBadge}</td>
         <td class="col-revision">rev ${school.revision}</td>
-        <td data-label="등록일"><small>${escapeHtml(school.created_at.slice(0, 10))}</small></td>
+        <td data-label="등록일" class="nowrap"><small>${escapeHtml(shortDate(school.created_at))}</small></td>
         <td>
           <div class="actions">
             <button class="btn btn-primary btn-sm btn-school-invites" data-id="${escapeHtml(school.school_id)}">초대 코드</button>
@@ -850,7 +856,7 @@ function renderSchoolsTab(): string {
       <table class="data-table">
         <thead>
           <tr>
-            <th>학교명 / ID</th>
+            <th>학교명</th>
             <th>지역 / 관할</th>
             <th>기관 코드</th>
             <th>가입 상태</th>
@@ -892,7 +898,7 @@ function renderInvitesTab(): string {
           <strong>${inv.successful_uses + inv.reserved_uses} / ${inv.max_uses}</strong>
           <br/><small>(예약: ${inv.reserved_uses}석, 완료: ${inv.successful_uses}석, 잔여: ${remaining}석)</small>
         </td>
-        <td data-label="만료일"><small>${escapeHtml(inv.expires_at.slice(0, 10))}</small></td>
+        <td data-label="만료일" class="nowrap"><small>${escapeHtml(shortDate(inv.expires_at))}</small></td>
         <td data-label="메모">${escapeHtml(inv.memo || '-')}</td>
         <td>
           <div class="actions">
@@ -977,7 +983,7 @@ function renderJoinRequestsTab(): string {
         <td data-label="학교">${escapeHtml(req.school_name || req.school_id)}</td>
         <td data-label="상태">${statusBadge}</td>
         <td data-label="사용 코드">제${req.invite_generation}세대</td>
-        <td data-label="신청 일시"><small>${escapeHtml(shortDateTime(req.created_at))}</small></td>
+        <td data-label="신청 일시" class="nowrap"><small>${escapeHtml(shortDateTime(req.created_at))}</small></td>
         <td>
           <div class="actions">
             <button class="btn btn-secondary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">심사하기</button>
@@ -1057,7 +1063,7 @@ function renderSchoolApplicationsTab(): string {
         <td><strong>${escapeHtml(app.school_name)}</strong><br /><small>${escapeHtml(app.region)}${app.institution_code ? ` · ${escapeHtml(app.institution_code)}` : ''}</small></td>
         <td data-label="신청자">${escapeHtml(app.applicant_name)}<br /><small>${escapeHtml(app.applicant_email)}</small></td>
         <td data-label="상태"><span class="badge ${cls}">${escapeHtml(label)}</span>${app.school_id && app.status === 'pending' ? '<br /><small>학교 생성됨 · 관리자 발급 재시도 필요</small>' : ''}${app.public_reason ? `<br /><small>사유: ${escapeHtml(app.public_reason)}</small>` : ''}</td>
-        <td data-label="신청 일시"><small>${escapeHtml((app.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
+        <td data-label="신청 일시" class="nowrap"><small>${escapeHtml(shortDateTime(app.created_at))}</small></td>
         <td>
           ${pending ? `
             <div class="actions">
@@ -1147,7 +1153,7 @@ function renderGameReviewsTab(): string {
         <td data-label="상태">${gameStatusBadge(game.status)}</td>
         <td data-label="공개 범위">${escapeHtml(gameVisibilityText(game))}</td>
         <td data-label="설치판"><small>${escapeHtml(gameCompatText(game))}</small></td>
-        <td data-label="제출 일시"><small>${escapeHtml((game.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
+        <td data-label="제출 일시" class="nowrap"><small>${escapeHtml(shortDateTime(game.created_at))}</small></td>
         <td>
           <div class="actions">
             <button class="btn btn-secondary btn-sm btn-review-game" data-id="${escapeHtml(game.id)}">살펴보기</button>
@@ -1243,7 +1249,7 @@ function renderGameReviewModal(game: GameSubmission): string {
 
 function renderAuditTab(): string {
   const schoolName = (id: string) => state.schools.find((school) => school.school_id === id)?.name;
-  const rows = state.auditEvents.map((ev) => {
+  const rows = hideFinishedStarts(state.auditEvents).map((ev) => {
     const [resultLabel, resultClass] = auditResult(ev.result);
     const target = ev.target_type === 'school' ? schoolName(ev.target_id) : undefined;
     const summary = auditSummary(ev.before_summary, ev.after_summary, schoolName);
@@ -1288,7 +1294,7 @@ function renderAuditTab(): string {
       <table class="data-table audit-table">
         <thead>
           <tr>
-            <th>일시 (UTC)</th>
+            <th>일시 (한국 시간)</th>
             <th>동작</th>
             <th>대상</th>
             <th>수행자</th>
@@ -1381,8 +1387,8 @@ function renderModalContent(): string {
           <form id="form-edit-school">
             <div class="modal-body">
               <div class="form-group">
-                <label>학교 식별자 (ID)</label>
-                <input type="text" value="${escapeHtml(s.school_id)}" disabled />
+                <label for="edit-school-id">학교 ID (문의 대응용, 바꿀 수 없음)</label>
+                <input type="text" id="edit-school-id" class="mono" value="${escapeHtml(s.school_id)}" readonly />
               </div>
               <div class="form-group">
                 <label for="edit-school-name">학교명 *</label>
@@ -1544,7 +1550,7 @@ function renderSchoolMembersModal(): string {
   const members = state.schoolMembers;
   const preview = state.previewMembershipLinkData;
   const previewUntil = preview
-    ? new Date(preview.expires_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+    ? shortTime(preview.expires_at)
     : '';
 
   const memberRows = members.map((m) => {
@@ -1553,7 +1559,7 @@ function renderSchoolMembersModal(): string {
         <td><strong class="nowrap">${escapeHtml(m.display_name || '-')}</strong><br /><small class="mono id-text">${escapeHtml(m.teacher_id)}</small></td>
         <td data-label="이메일">${escapeHtml(m.masked_email || '-')}</td>
         <td data-label="상태" class="nowrap">${memberStateBadge(m.state)}</td>
-        <td data-label="소속일" class="nowrap"><small>${escapeHtml(m.joined_at ? m.joined_at.slice(0, 10) : '-')}</small></td>
+        <td data-label="소속일" class="nowrap"><small>${escapeHtml(shortDate(m.joined_at))}</small></td>
         <td>${m.state === 'active' ? rowMenu(`${m.display_name || m.teacher_id} 소속`, [
           { label: '교사 앱에 다시 반영', className: 'btn-resync-member', attrs: { 'data-teacher-id': m.teacher_id } },
         ]) : ''}</td>
@@ -1984,7 +1990,7 @@ function attachDashboardEvents() {
     const dialog = document.querySelector<HTMLElement>('.modal-dialog');
     if (dialog && !dialog.contains(document.activeElement)) {
       const firstField = dialog.querySelector<HTMLElement>(
-        'input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+        'input:not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])');
       // Keep the dialog scrolled to the top (details first) even when the first field is further down.
       (firstField || dialog.querySelector<HTMLElement>('.modal-close'))?.focus({ preventScroll: true });
     }

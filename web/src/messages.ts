@@ -61,8 +61,35 @@ export function joinStatusLabel(status: string): [string, string] {
   return JOIN_STATUS[status] || ['알 수 없음', 'badge-info'];
 }
 
-// "2026-12-07T04:31:47.236890+00:00" -> "2026-12-07 04:31" (the same form the lists use).
+// Times are stored in UTC. The console shows them in Korea time (KST, UTC+9, no
+// daylight saving), whatever time zone the operator's computer is set to.
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+function koreaIso(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  // A time without a zone ("2026-12-07T04:31:47") is UTC on the server.
+  const text = /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(iso) ? `${iso}Z` : iso;
+  const ms = Date.parse(text);
+  if (Number.isNaN(ms)) return null;
+  return new Date(ms + KST_OFFSET_MS).toISOString();
+}
+
+// "2026-12-07T04:31:47.236890+00:00" -> "2026-12-07 13:31"
 export function shortDateTime(iso: string | null | undefined): string {
-  if (!iso) return '-';
-  return iso.slice(0, 16).replace('T', ' ');
+  const kst = koreaIso(iso);
+  if (!kst) return iso ? iso.slice(0, 16).replace('T', ' ') : '-';
+  return kst.slice(0, 16).replace('T', ' ');
+}
+
+// "2027-01-06T20:00:00+00:00" -> "2027-01-07"
+export function shortDate(iso: string | null | undefined): string {
+  const kst = koreaIso(iso);
+  if (!kst) return iso ? iso.slice(0, 10) : '-';
+  return kst.slice(0, 10);
+}
+
+// "2026-12-07T04:31:47Z" -> "13:31"
+export function shortTime(iso: string | null | undefined): string {
+  const kst = koreaIso(iso);
+  return kst ? kst.slice(11, 16) : '-';
 }

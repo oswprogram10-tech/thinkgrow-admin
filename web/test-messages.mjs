@@ -11,7 +11,7 @@ const source = readFileSync(new URL('./src/messages.ts', import.meta.url), 'utf8
 const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
 const file = join(dir, 'messages.mjs');
 writeFileSync(file, js);
-const { apiErrorText, loginErrorText, joinStatusLabel, shortDateTime } = await import(pathToFileURL(file).href);
+const { apiErrorText, loginErrorText, joinStatusLabel, shortDateTime, shortDate, shortTime } = await import(pathToFileURL(file).href);
 
 const hangul = /[가-힣]/;
 
@@ -45,7 +45,15 @@ assert.equal(joinStatusLabel('completed')[0], '가입 완료');
 assert.equal(joinStatusLabel('something_new')[0], '알 수 없음');
 
 // Dates: the same short form as the lists.
-assert.equal(shortDateTime('2026-12-07T04:31:47.236890+00:00'), '2026-12-07 04:31');
+// Korea time (UTC+9), whatever the computer's own time zone is.
+assert.equal(shortDateTime('2026-12-07T04:31:47.236890+00:00'), '2026-12-07 13:31');
+assert.equal(shortDateTime('2026-12-07T15:10:00Z'), '2026-12-08 00:10', 'crosses midnight');
+assert.equal(shortDateTime('2026-12-07T04:31:47'), '2026-12-07 13:31', 'no zone means UTC');
+assert.equal(shortDateTime('2026-12-07T13:31:00+09:00'), '2026-12-07 13:31');
+assert.equal(shortDateTime('엉터리'), '엉터리', 'unreadable text is shown as is');
+assert.equal(shortDate('2027-01-06T20:00:00+00:00'), '2027-01-07');
+assert.equal(shortDate(undefined), '-');
+assert.equal(shortTime('2026-12-07T04:31:47Z'), '13:31');
 assert.equal(shortDateTime(null), '-');
 
 console.log('message wording tests passed');

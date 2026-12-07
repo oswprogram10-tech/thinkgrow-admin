@@ -1,6 +1,8 @@
 // Audit log in plain Korean: action names, results, who did it and what changed.
 // Pure functions only (no DOM, no escaping): main.ts escapes everything it shows.
 
+import { shortDate } from './messages';
+
 // Every action the server records, grouped as the filter shows them.
 export const AUDIT_ACTION_GROUPS: { group: string; actions: [string, string][] }[] = [
   { group: '학교', actions: [
@@ -53,7 +55,8 @@ export function auditActionLabel(action: string): string {
 export function auditResult(result: string): [string, string] {
   if (result === 'success') return ['성공', 'badge-active'];
   if (result === 'failure' || result === 'failed') return ['실패', 'badge-rejected'];
-  if (result === 'started') return ['시작', 'badge-info'];
+  // Shown only when no result follows on the page (see hideFinishedStarts).
+  if (result === 'started') return ['시작만 기록됨', 'badge-pending'];
   return ['알 수 없음', 'badge-info'];
 }
 
@@ -154,8 +157,8 @@ export function auditSummary(before: Summary, after: Summary, schoolName: (id: s
     take('generation');
   }
   if ('max_uses' in a) { lines.push(`최대 가입 정원: ${a.max_uses}명`); take('max_uses'); }
-  if ('expires_at' in a) { lines.push(`유효 기한: ${String(a.expires_at).slice(0, 10)}`); take('expires_at'); }
-  if ('approval_expires_at' in a) { lines.push(`승인 유효 기한: ${String(a.approval_expires_at).slice(0, 10)}`); take('approval_expires_at'); }
+  if ('expires_at' in a) { lines.push(`유효 기한: ${shortDate(String(a.expires_at))}`); take('expires_at'); }
+  if ('approval_expires_at' in a) { lines.push(`승인 유효 기한: ${shortDate(String(a.approval_expires_at))}`); take('approval_expires_at'); }
   if ('teacher_id' in a) { lines.push(`교사: ${a.teacher_id}`); take('teacher_id'); }
   if ('error_code' in a) {
     const code = String(a.error_code);
@@ -166,4 +169,36 @@ export function auditSummary(before: Summary, after: Summary, schoolName: (id: s
   // IDs (admin, invite, application) and anything new stay in the original record only.
   const rest = [...Object.keys(b), ...Object.keys(a)].filter((k) => !used.has(k));
   return { lines, hasMore: rest.length > 0 };
+}
+
+interface AuditEventLike {
+  action: string;
+  target_type: string;
+  target_id: string;
+  admin_uid: string;
+  result: string;
+  timestamp: string;
+}
+
+// Some actions write a "started" event and then a "success"/"failed" event for the same thing.
+// Hide a "started" event once its result is on the same page: the result says everything.
+// A "started" event without a result stays, since the action may have stopped halfway.
+export function hideFinishedStarts<T extends AuditEventLike>(events: T[]): T[] {
+  const key = (ev: T) => [ev.action, ev.target_type, ev.target_id, ev.admin_uid].join('\u0000');
+  const open = new Map<string, number[]>();
+  const hidden = new Set<number>();
+  // Oldest first, so each result closes the latest start before it.
+  const order = events.map((_, i) => i).sort((a, b) => events[a].timestamp.localeCompare(events[b].timestamp) || b - a);
+  for (const i of order) {
+    const ev = events[i];
+    const k = key(ev);
+    if (ev.result === 'started') {
+      open.set(k, [...(open.get(k) ?? []), i]);
+    } else {
+      const starts = open.get(k);
+      const start = starts?.pop();
+      if (start !== undefined) hidden.add(start);
+    }
+  }
+  return events.filter((_, i) => !hidden.has(i));
 }

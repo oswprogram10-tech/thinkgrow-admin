@@ -452,6 +452,10 @@ body.is-busy::before {
   outline: none;
 }
 
+/* 읽기만 하는 값(학교 ID 등): 고칠 수 없다는 것이 보이게, 그래도 선택·복사는 된다 */
+.form-group input[readonly] { background: var(--adm-surface-2); color: var(--adm-muted); font-size: 14px; }
+.form-group input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
@@ -857,7 +861,8 @@ body:not(.room-3d) .navbar {
 
 .search-input,
 .select-input {
-  min-height: 40px;
+  min-height: 44px; /* 디자인 시스템: 입력칸 높이 44px 이상 */
+  max-width: 100%; /* 선택 상자는 가장 긴 항목만큼 넓어지려 한다: 화면 밖으로 넘치지 않게 */
   padding: 0 12px;
   border: 1px solid var(--adm-line-strong);
   border-radius: var(--adm-radius-sm);
@@ -874,7 +879,9 @@ body:not(.room-3d) .navbar {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--adm-focus) 22%, transparent);
 }
 
-.select-input.compact { min-height: 32px; padding: 0 8px; font-size: 13px; }
+.select-input.compact { padding: 0 8px; font-size: 13px; }
+/* 입력칸 옆 작은 버튼은 같은 높이로 맞춘다 */
+.filter-group .btn-sm { min-height: 44px; }
 
 textarea.setup-url {
   width: 100%;
@@ -1319,7 +1326,7 @@ textarea.setup-url {
 
   .filter-group { width: 100%; }
   .filter-group .search-input,
-  .filter-group .select-input { flex: 1 1 100%; }
+  .filter-group .select-input { flex: 1 1 100%; min-width: 0; }
 
   .confirm-body { padding: 24px 20px 8px; }
   .confirm-foot { padding: 16px 20px 20px; }
@@ -1492,9 +1499,6 @@ body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board:focus
 @media (any-pointer: coarse) {
   .btn-sm { min-height: 44px; }
   .btn-sm.btn-icon { width: 44px; }
-  .search-input,
-  .select-input,
-  .select-input.compact { min-height: 44px; }
   .menu button { min-height: 44px; }
   .auth-link { display: inline-flex; align-items: center; min-height: 44px; }
   .tech-details summary { display: flex; align-items: center; min-height: 44px; padding: 0; }
