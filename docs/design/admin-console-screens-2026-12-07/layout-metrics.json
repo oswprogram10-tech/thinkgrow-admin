@@ -1,0 +1,3332 @@
+[
+ {
+  "name": "01-login",
+  "vp": "laptop",
+  "file": "01-login-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "02-login-error",
+  "vp": "laptop",
+  "file": "02-login-error-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "03-home-3d",
+  "vp": "laptop",
+  "file": "03-home-3d-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "10-join-requests",
+  "vp": "laptop",
+  "file": "10-join-requests-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "11-join-request-detail",
+  "vp": "laptop",
+  "file": "11-join-request-detail-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "20-school-applications",
+  "vp": "laptop",
+  "file": "20-school-applications-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "21-school-application-menu",
+  "vp": "laptop",
+  "file": "21-school-application-menu-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「반려」 166x40",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "22-school-application-reject-confirm",
+  "vp": "laptop",
+  "file": "22-school-application-reject-confirm-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36",
+   "input#confirm-input「confirm-input」 382x40"
+  ]
+ },
+ {
+  "name": "23-school-application-approved-link-stub",
+  "vp": "laptop",
+  "file": "23-school-application-approved-link-stub-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#clear-info-btn「닫기」 56x36",
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "24-school-applications-rejected",
+  "vp": "laptop",
+  "file": "24-school-applications-rejected-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36"
+  ]
+ },
+ {
+  "name": "25-school-applications-empty",
+  "vp": "laptop",
+  "file": "25-school-applications-empty-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36"
+  ]
+ },
+ {
+  "name": "30-game-reviews",
+  "vp": "laptop",
+  "file": "30-game-reviews-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "31-game-review-detail",
+  "vp": "laptop",
+  "file": "31-game-review-detail-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [
+   "small「(2KB)」 10.6667px",
+   "small「(40KB)」 10.6667px",
+   "small「(3KB)」 10.6667px",
+   "small「(80KB)」 10.6667px"
+  ],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "32-game-review-reason-required",
+  "vp": "laptop",
+  "file": "32-game-review-reason-required-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [
+   "small「(2KB)」 10.6667px",
+   "small「(40KB)」 10.6667px",
+   "small「(3KB)」 10.6667px",
+   "small「(80KB)」 10.6667px"
+  ],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "40-schools",
+  "vp": "laptop",
+  "file": "40-schools-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "41-school-row-menu",
+  "vp": "laptop",
+  "file": "41-school-row-menu-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「정보 수정」 166x40",
+   "button「소속 교사」 166x40",
+   "button「학교 관리자」 166x40"
+  ]
+ },
+ {
+  "name": "42-school-create",
+  "vp": "laptop",
+  "file": "42-school-create-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "43-school-edit",
+  "vp": "laptop",
+  "file": "43-school-edit-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "44-school-admins",
+  "vp": "laptop",
+  "file": "44-school-admins-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "45-school-admin-assign-confirm",
+  "vp": "laptop",
+  "file": "45-school-admin-assign-confirm-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "46-school-admin-deactivate-confirm",
+  "vp": "laptop",
+  "file": "46-school-admin-deactivate-confirm-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "47-school-admins-error",
+  "vp": "laptop",
+  "file": "47-school-admins-error-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "48-school-admin-setup-link-stub",
+  "vp": "laptop",
+  "file": "48-school-admin-setup-link-stub-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "50-school-members",
+  "vp": "laptop",
+  "file": "50-school-members-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "51-school-member-row-menu",
+  "vp": "laptop",
+  "file": "51-school-member-row-menu-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「교사 앱에 다시 반영」 166x40",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "52-membership-link-preview",
+  "vp": "laptop",
+  "file": "52-membership-link-preview-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "53-membership-sync-failed-resync-button",
+  "vp": "laptop",
+  "file": "53-membership-sync-failed-resync-button-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button#btn-resync-teacher-app「교사 앱에 다시 반영」 144x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "54-membership-resync-error",
+  "vp": "laptop",
+  "file": "54-membership-resync-error-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button#btn-resync-teacher-app「교사 앱에 다시 반영」 144x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "55-membership-resync-success",
+  "vp": "laptop",
+  "file": "55-membership-resync-success-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "60-invites",
+  "vp": "laptop",
+  "file": "60-invites-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "61-invite-issue",
+  "vp": "laptop",
+  "file": "61-invite-issue-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "62-invite-revoke-confirm",
+  "vp": "laptop",
+  "file": "62-invite-revoke-confirm-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "63-invite-rotate",
+  "vp": "laptop",
+  "file": "63-invite-rotate-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "64-invite-one-time-code-stub",
+  "vp": "laptop",
+  "file": "64-invite-one-time-code-stub-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button#btn-copy-code「코드 복사」 90x36",
+   "button#btn-dismiss-code「확인 완료 (창 닫기)」 141x36",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "65-invites-empty",
+  "vp": "laptop",
+  "file": "65-invites-empty-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40"
+  ]
+ },
+ {
+  "name": "70-audit",
+  "vp": "laptop",
+  "file": "70-audit-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「감사 이력」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#audit-action-select「관리 작업」 320x40",
+   "button#btn-filter-audit「조회」 56x36"
+  ]
+ },
+ {
+  "name": "04-home-after-tour",
+  "vp": "laptop",
+  "file": "04-home-after-tour-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "05-home-3d-dark",
+  "vp": "laptop",
+  "file": "05-home-3d-dark-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "40-schools-dark",
+  "vp": "laptop",
+  "file": "40-schools-dark-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "11-join-request-detail-dark",
+  "vp": "laptop",
+  "file": "11-join-request-detail-dark-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "71-audit-load-error",
+  "vp": "laptop",
+  "file": "71-audit-load-error-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「감사 이력」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#audit-action-select「관리 작업」 320x40",
+   "button#btn-filter-audit「조회」 56x36"
+  ]
+ },
+ {
+  "name": "80-session-expired",
+  "vp": "laptop",
+  "file": "80-session-expired-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "81-home-limited-permissions",
+  "vp": "laptop",
+  "file": "81-home-limited-permissions-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "90-home-2d-fallback",
+  "vp": "laptop",
+  "file": "90-home-2d-fallback-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "91-schools-2d-fallback",
+  "vp": "laptop",
+  "file": "91-schools-2d-fallback-laptop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "01-login",
+  "vp": "desktop",
+  "file": "01-login-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "02-login-error",
+  "vp": "desktop",
+  "file": "02-login-error-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "03-home-3d",
+  "vp": "desktop",
+  "file": "03-home-3d-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "10-join-requests",
+  "vp": "desktop",
+  "file": "10-join-requests-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "11-join-request-detail",
+  "vp": "desktop",
+  "file": "11-join-request-detail-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "20-school-applications",
+  "vp": "desktop",
+  "file": "20-school-applications-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "21-school-application-menu",
+  "vp": "desktop",
+  "file": "21-school-application-menu-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「반려」 166x40",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "22-school-application-reject-confirm",
+  "vp": "desktop",
+  "file": "22-school-application-reject-confirm-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36",
+   "input#confirm-input「confirm-input」 382x40"
+  ]
+ },
+ {
+  "name": "23-school-application-approved-link-stub",
+  "vp": "desktop",
+  "file": "23-school-application-approved-link-stub-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#clear-info-btn「닫기」 56x36",
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "24-school-applications-rejected",
+  "vp": "desktop",
+  "file": "24-school-applications-rejected-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36"
+  ]
+ },
+ {
+  "name": "25-school-applications-empty",
+  "vp": "desktop",
+  "file": "25-school-applications-empty-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36"
+  ]
+ },
+ {
+  "name": "30-game-reviews",
+  "vp": "desktop",
+  "file": "30-game-reviews-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "31-game-review-detail",
+  "vp": "desktop",
+  "file": "31-game-review-detail-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [
+   "small「(2KB)」 10.6667px",
+   "small「(40KB)」 10.6667px",
+   "small「(3KB)」 10.6667px",
+   "small「(80KB)」 10.6667px"
+  ],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "32-game-review-reason-required",
+  "vp": "desktop",
+  "file": "32-game-review-reason-required-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [
+   "small「(2KB)」 10.6667px",
+   "small「(40KB)」 10.6667px",
+   "small「(3KB)」 10.6667px",
+   "small「(80KB)」 10.6667px"
+  ],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "40-schools",
+  "vp": "desktop",
+  "file": "40-schools-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "41-school-row-menu",
+  "vp": "desktop",
+  "file": "41-school-row-menu-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「정보 수정」 166x40",
+   "button「소속 교사」 166x40",
+   "button「학교 관리자」 166x40"
+  ]
+ },
+ {
+  "name": "42-school-create",
+  "vp": "desktop",
+  "file": "42-school-create-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "43-school-edit",
+  "vp": "desktop",
+  "file": "43-school-edit-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "44-school-admins",
+  "vp": "desktop",
+  "file": "44-school-admins-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "45-school-admin-assign-confirm",
+  "vp": "desktop",
+  "file": "45-school-admin-assign-confirm-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "46-school-admin-deactivate-confirm",
+  "vp": "desktop",
+  "file": "46-school-admin-deactivate-confirm-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "47-school-admins-error",
+  "vp": "desktop",
+  "file": "47-school-admins-error-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "48-school-admin-setup-link-stub",
+  "vp": "desktop",
+  "file": "48-school-admin-setup-link-stub-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "50-school-members",
+  "vp": "desktop",
+  "file": "50-school-members-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "51-school-member-row-menu",
+  "vp": "desktop",
+  "file": "51-school-member-row-menu-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「교사 앱에 다시 반영」 166x40",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "52-membership-link-preview",
+  "vp": "desktop",
+  "file": "52-membership-link-preview-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36",
+   "button#btn-cancel-preview「미리보기 취소」 111x36",
+   "button#btn-commit-membership-link「소속 연결 확정」 115x36"
+  ]
+ },
+ {
+  "name": "53-membership-sync-failed-resync-button",
+  "vp": "desktop",
+  "file": "53-membership-sync-failed-resync-button-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button#btn-resync-teacher-app「교사 앱에 다시 반영」 144x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "54-membership-resync-error",
+  "vp": "desktop",
+  "file": "54-membership-resync-error-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button#btn-resync-teacher-app「교사 앱에 다시 반영」 144x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "55-membership-resync-success",
+  "vp": "desktop",
+  "file": "55-membership-resync-success-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 599x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "60-invites",
+  "vp": "desktop",
+  "file": "60-invites-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "61-invite-issue",
+  "vp": "desktop",
+  "file": "61-invite-issue-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "62-invite-revoke-confirm",
+  "vp": "desktop",
+  "file": "62-invite-revoke-confirm-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "63-invite-rotate",
+  "vp": "desktop",
+  "file": "63-invite-rotate-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "64-invite-one-time-code-stub",
+  "vp": "desktop",
+  "file": "64-invite-one-time-code-stub-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button#btn-copy-code「코드 복사」 90x36",
+   "button#btn-dismiss-code「확인 완료 (창 닫기)」 141x36",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "65-invites-empty",
+  "vp": "desktop",
+  "file": "65-invites-empty-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40"
+  ]
+ },
+ {
+  "name": "70-audit",
+  "vp": "desktop",
+  "file": "70-audit-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「감사 이력」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#audit-action-select「관리 작업」 320x40",
+   "button#btn-filter-audit「조회」 56x36"
+  ]
+ },
+ {
+  "name": "04-home-after-tour",
+  "vp": "desktop",
+  "file": "04-home-after-tour-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "05-home-3d-dark",
+  "vp": "desktop",
+  "file": "05-home-3d-dark-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "40-schools-dark",
+  "vp": "desktop",
+  "file": "40-schools-dark-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "11-join-request-detail-dark",
+  "vp": "desktop",
+  "file": "11-join-request-detail-dark-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "71-audit-load-error",
+  "vp": "desktop",
+  "file": "71-audit-load-error-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「감사 이력」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#audit-action-select「관리 작업」 320x40",
+   "button#btn-filter-audit「조회」 56x36"
+  ]
+ },
+ {
+  "name": "80-session-expired",
+  "vp": "desktop",
+  "file": "80-session-expired-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "81-home-limited-permissions",
+  "vp": "desktop",
+  "file": "81-home-limited-permissions-desktop.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "01-login",
+  "vp": "tablet",
+  "file": "01-login-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "02-login-error",
+  "vp": "tablet",
+  "file": "02-login-error-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "03-home-3d",
+  "vp": "tablet",
+  "file": "03-home-3d-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "10-join-requests",
+  "vp": "tablet",
+  "file": "10-join-requests-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36"
+  ]
+ },
+ {
+  "name": "11-join-request-detail",
+  "vp": "tablet",
+  "file": "11-join-request-detail-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36"
+  ]
+ },
+ {
+  "name": "20-school-applications",
+  "vp": "tablet",
+  "file": "20-school-applications-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "21-school-application-menu",
+  "vp": "tablet",
+  "file": "21-school-application-menu-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「반려」 166x40",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "22-school-application-reject-confirm",
+  "vp": "tablet",
+  "file": "22-school-application-reject-confirm-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36",
+   "input#confirm-input「confirm-input」 382x40"
+  ]
+ },
+ {
+  "name": "23-school-application-approved-link-stub",
+  "vp": "tablet",
+  "file": "23-school-application-approved-link-stub-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#clear-info-btn「닫기」 56x36",
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "button「합성중앙초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "24-school-applications-rejected",
+  "vp": "tablet",
+  "file": "24-school-applications-rejected-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36"
+  ]
+ },
+ {
+  "name": "25-school-applications-empty",
+  "vp": "tablet",
+  "file": "25-school-applications-empty-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 106x40",
+   "button#btn-filter-school-apps「불러오기」 82x36"
+  ]
+ },
+ {
+  "name": "30-game-reviews",
+  "vp": "tablet",
+  "file": "30-game-reviews-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "31-game-review-detail",
+  "vp": "tablet",
+  "file": "31-game-review-detail-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [
+   "small「(2KB)」 10.6667px",
+   "small「(40KB)」 10.6667px",
+   "small「(3KB)」 10.6667px",
+   "small「(80KB)」 10.6667px"
+  ],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "32-game-review-reason-required",
+  "vp": "tablet",
+  "file": "32-game-review-reason-required-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [
+   "small「(2KB)」 10.6667px",
+   "small「(40KB)」 10.6667px",
+   "small「(3KB)」 10.6667px",
+   "small「(80KB)」 10.6667px"
+  ],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 106x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "40-schools",
+  "vp": "tablet",
+  "file": "40-schools-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36"
+  ]
+ },
+ {
+  "name": "41-school-row-menu",
+  "vp": "tablet",
+  "file": "41-school-row-menu-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36",
+   "button「모의들판초등학교 더보기」 36x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「정보 수정」 166x40",
+   "button「소속 교사」 166x40",
+   "button「학교 관리자」 166x40"
+  ]
+ },
+ {
+  "name": "42-school-create",
+  "vp": "tablet",
+  "file": "42-school-create-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36"
+  ]
+ },
+ {
+  "name": "43-school-edit",
+  "vp": "tablet",
+  "file": "43-school-edit-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36"
+  ]
+ },
+ {
+  "name": "44-school-admins",
+  "vp": "tablet",
+  "file": "44-school-admins-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "45-school-admin-assign-confirm",
+  "vp": "tablet",
+  "file": "45-school-admin-assign-confirm-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "46-school-admin-deactivate-confirm",
+  "vp": "tablet",
+  "file": "46-school-admin-deactivate-confirm-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "47-school-admins-error",
+  "vp": "tablet",
+  "file": "47-school-admins-error-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36"
+  ]
+ },
+ {
+  "name": "48-school-admin-setup-link-stub",
+  "vp": "tablet",
+  "file": "48-school-admin-setup-link-stub-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "50-school-members",
+  "vp": "tablet",
+  "file": "50-school-members-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 523x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "51-school-member-row-menu",
+  "vp": "tablet",
+  "file": "51-school-member-row-menu-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「교사 앱에 다시 반영」 166x40",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 523x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "52-membership-link-preview",
+  "vp": "tablet",
+  "file": "52-membership-link-preview-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 523x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36",
+   "button#btn-cancel-preview「미리보기 취소」 111x36",
+   "button#btn-commit-membership-link「소속 연결 확정」 115x36"
+  ]
+ },
+ {
+  "name": "53-membership-sync-failed-resync-button",
+  "vp": "tablet",
+  "file": "53-membership-sync-failed-resync-button-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button#btn-resync-teacher-app「교사 앱에 다시 반영」 144x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 523x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "54-membership-resync-error",
+  "vp": "tablet",
+  "file": "54-membership-resync-error-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "button#btn-resync-teacher-app「교사 앱에 다시 반영」 144x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 523x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "55-membership-resync-success",
+  "vp": "tablet",
+  "file": "55-membership-resync-success-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 523x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "60-invites",
+  "vp": "tablet",
+  "file": "60-invites-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "61-invite-issue",
+  "vp": "tablet",
+  "file": "61-invite-issue-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "62-invite-revoke-confirm",
+  "vp": "tablet",
+  "file": "62-invite-revoke-confirm-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "63-invite-rotate",
+  "vp": "tablet",
+  "file": "63-invite-rotate-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "64-invite-one-time-code-stub",
+  "vp": "tablet",
+  "file": "64-invite-one-time-code-stub-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button#btn-copy-code「코드 복사」 90x36",
+   "button#btn-dismiss-code「확인 완료 (창 닫기)」 141x36",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "65-invites-empty",
+  "vp": "tablet",
+  "file": "65-invites-empty-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 131x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40"
+  ]
+ },
+ {
+  "name": "70-audit",
+  "vp": "tablet",
+  "file": "70-audit-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「감사 이력」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#audit-action-select「관리 작업」 320x40",
+   "button#btn-filter-audit「조회」 56x36"
+  ]
+ },
+ {
+  "name": "04-home-after-tour",
+  "vp": "tablet",
+  "file": "04-home-after-tour-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "05-home-3d-dark",
+  "vp": "tablet",
+  "file": "05-home-3d-dark-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "40-schools-dark",
+  "vp": "tablet",
+  "file": "40-schools-dark-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 102x36",
+   "input#school-search-input「학교 찾기」 244x40",
+   "select#school-status-select「상태」 138x40",
+   "button#btn-school-search「검색」 56x36"
+  ]
+ },
+ {
+  "name": "11-join-request-detail-dark",
+  "vp": "tablet",
+  "file": "11-join-request-detail-dark-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 326x40",
+   "select#req-status-select「상태」 129x40",
+   "button#btn-filter-requests「필터 적용」 85x36"
+  ]
+ },
+ {
+  "name": "71-audit-load-error",
+  "vp": "tablet",
+  "file": "71-audit-load-error-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「감사 이력」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#audit-action-select「관리 작업」 320x40",
+   "button#btn-filter-audit「조회」 56x36"
+  ]
+ },
+ {
+  "name": "80-session-expired",
+  "vp": "tablet",
+  "file": "80-session-expired-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "81-home-limited-permissions",
+  "vp": "tablet",
+  "file": "81-home-limited-permissions-tablet.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "01-login",
+  "vp": "phone",
+  "file": "01-login-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "02-login-error",
+  "vp": "phone",
+  "file": "02-login-error-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "03-home-3d",
+  "vp": "phone",
+  "file": "03-home-3d-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "10-join-requests",
+  "vp": "phone",
+  "file": "10-join-requests-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 338x40",
+   "select#req-status-select「상태」 338x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "11-join-request-detail",
+  "vp": "phone",
+  "file": "11-join-request-detail-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 338x40",
+   "select#req-status-select「상태」 338x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "20-school-applications",
+  "vp": "phone",
+  "file": "20-school-applications-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 338x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "21-school-application-menu",
+  "vp": "phone",
+  "file": "21-school-application-menu-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 338x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「반려」 166x40",
+   "button「가상하늘초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "22-school-application-reject-confirm",
+  "vp": "phone",
+  "file": "22-school-application-reject-confirm-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 338x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36",
+   "button「가상하늘초등학교 신청 더보기」 36x36",
+   "input#confirm-input「confirm-input」 310x40"
+  ]
+ },
+ {
+  "name": "23-school-application-approved-link-stub",
+  "vp": "phone",
+  "file": "23-school-application-approved-link-stub-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#clear-info-btn「닫기」 56x36",
+   "select#school-app-status「신청 상태」 338x40",
+   "button#btn-filter-school-apps「불러오기」 82x36",
+   "button「승인」 56x36",
+   "button「예시별빛초등학교 신청 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "24-school-applications-rejected",
+  "vp": "phone",
+  "file": "24-school-applications-rejected-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 338x40",
+   "button#btn-filter-school-apps「불러오기」 82x36"
+  ]
+ },
+ {
+  "name": "25-school-applications-empty",
+  "vp": "phone",
+  "file": "25-school-applications-empty-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교 신청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#school-app-status「신청 상태」 338x40",
+   "button#btn-filter-school-apps「불러오기」 82x36"
+  ]
+ },
+ {
+  "name": "30-game-reviews",
+  "vp": "phone",
+  "file": "30-game-reviews-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 338x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "31-game-review-detail",
+  "vp": "phone",
+  "file": "31-game-review-detail-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [
+   "small「(2KB)」 10.6667px",
+   "small「(40KB)」 10.6667px",
+   "small「(3KB)」 10.6667px",
+   "small「(80KB)」 10.6667px"
+  ],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 338x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "32-game-review-reason-required",
+  "vp": "phone",
+  "file": "32-game-review-reason-required-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「게임 검토」"
+  ],
+  "smallText": [
+   "small「(2KB)」 10.6667px",
+   "small「(40KB)」 10.6667px",
+   "small「(3KB)」 10.6667px",
+   "small「(80KB)」 10.6667px"
+  ],
+  "smallTargets": [
+   "select#game-review-status「검토 상태」 338x40",
+   "button#btn-filter-game-reviews「불러오기」 82x36",
+   "button「살펴보기」 82x36"
+  ]
+ },
+ {
+  "name": "40-schools",
+  "vp": "phone",
+  "file": "40-schools-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "41-school-row-menu",
+  "vp": "phone",
+  "file": "41-school-row-menu-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "button「초대 코드」 85x36",
+   "button「예시바다초등학교 더보기」 36x36",
+   "button「가상숲초등학교 더보기」 36x36",
+   "button「합성초등학교 더보기」 36x36",
+   "button「정보 수정」 166x40",
+   "button「소속 교사」 166x40",
+   "button「학교 관리자」 166x40"
+  ]
+ },
+ {
+  "name": "42-school-create",
+  "vp": "phone",
+  "file": "42-school-create-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "43-school-edit",
+  "vp": "phone",
+  "file": "43-school-edit-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "44-school-admins",
+  "vp": "phone",
+  "file": "44-school-admins-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "45-school-admin-assign-confirm",
+  "vp": "phone",
+  "file": "45-school-admin-assign-confirm-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "46-school-admin-deactivate-confirm",
+  "vp": "phone",
+  "file": "46-school-admin-deactivate-confirm-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36"
+  ]
+ },
+ {
+  "name": "47-school-admins-error",
+  "vp": "phone",
+  "file": "47-school-admins-error-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "48-school-admin-setup-link-stub",
+  "vp": "phone",
+  "file": "48-school-admin-setup-link-stub-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「권한 해제」 85x36",
+   "textarea#school-admin-setup-url「https://example.invalid/」 328x18"
+  ]
+ },
+ {
+  "name": "50-school-members",
+  "vp": "phone",
+  "file": "50-school-members-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [
+   "button#btn-preview-membership-link「소속 연결 미리보기」"
+  ],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 244x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "51-school-member-row-menu",
+  "vp": "phone",
+  "file": "51-school-member-row-menu-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [
+   "button#btn-preview-membership-link「소속 연결 미리보기」"
+  ],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "button「합성 교사 5 소속 더보기」 36x36",
+   "button「교사 앱에 다시 반영」 166x40",
+   "button「합성 교사 3 소속 더보기」 36x36",
+   "button「합성 교사 2 소속 더보기」 36x36",
+   "button「합성 교사 1 소속 더보기」 36x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 244x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "52-membership-link-preview",
+  "vp": "phone",
+  "file": "52-membership-link-preview-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [
+   "button#btn-preview-membership-link「소속 연결 미리보기」"
+  ],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 244x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "53-membership-sync-failed-resync-button",
+  "vp": "phone",
+  "file": "53-membership-sync-failed-resync-button-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [
+   "button#btn-preview-membership-link「소속 연결 미리보기」"
+  ],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button#btn-resync-teacher-app「교사 앱에 다시 반영」 144x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 244x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "54-membership-resync-error",
+  "vp": "phone",
+  "file": "54-membership-resync-error-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [
+   "button#btn-preview-membership-link「소속 연결 미리보기」"
+  ],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button#btn-resync-teacher-app「교사 앱에 다시 반영」 144x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 244x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "55-membership-resync-success",
+  "vp": "phone",
+  "file": "55-membership-resync-success-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [
+   "button#btn-preview-membership-link「소속 연결 미리보기」"
+  ],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "select#member-state-filter「전체 상태 정상 소속 (active) 중지 」 207x32",
+   "button#btn-refresh-members「새로고침」 82x36",
+   "input#link-teacher-id-input「연결할 교사 식별자 입력 (예: teache」 244x40",
+   "button#btn-preview-membership-link「소속 연결 미리보기」 141x36"
+  ]
+ },
+ {
+  "name": "60-invites",
+  "vp": "phone",
+  "file": "60-invites-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 338x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "61-invite-issue",
+  "vp": "phone",
+  "file": "61-invite-issue-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 338x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "62-invite-revoke-confirm",
+  "vp": "phone",
+  "file": "62-invite-revoke-confirm-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 338x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "63-invite-rotate",
+  "vp": "phone",
+  "file": "63-invite-rotate-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 338x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button「폐기」 56x36",
+   "button「제2세대 초대 코드 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "64-invite-one-time-code-stub",
+  "vp": "phone",
+  "file": "64-invite-one-time-code-stub-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 338x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40",
+   "button#btn-copy-code「코드 복사」 90x36",
+   "button#btn-dismiss-code「확인 완료 (창 닫기)」 141x36"
+  ]
+ },
+ {
+  "name": "65-invites-empty",
+  "vp": "phone",
+  "file": "65-invites-empty-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「초대 코드」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-issue-invite「새 초대 코드 발급」 338x36",
+   "select#invite-school-select「아주긴이름을가진합성미래창의융합초등학교 (경상」 443x40"
+  ]
+ },
+ {
+  "name": "70-audit",
+  "vp": "phone",
+  "file": "70-audit-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「감사 이력」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#audit-action-select「관리 작업」 338x40",
+   "button#btn-filter-audit「조회」 56x36"
+  ]
+ },
+ {
+  "name": "04-home-after-tour",
+  "vp": "phone",
+  "file": "04-home-after-tour-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "05-home-3d-dark",
+  "vp": "phone",
+  "file": "05-home-3d-dark-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "40-schools-dark",
+  "vp": "phone",
+  "file": "40-schools-dark-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「학교」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36"
+  ]
+ },
+ {
+  "name": "11-join-request-detail-dark",
+  "vp": "phone",
+  "file": "11-join-request-detail-dark-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「가입 요청」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#req-school-select「학교」 338x40",
+   "select#req-status-select「상태」 338x40",
+   "button#btn-filter-requests「필터 적용」 85x36",
+   "button「심사하기」 82x36"
+  ]
+ },
+ {
+  "name": "71-audit-load-error",
+  "vp": "phone",
+  "file": "71-audit-load-error-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [
+   "h2「감사 이력」"
+  ],
+  "smallText": [],
+  "smallTargets": [
+   "select#audit-action-select「관리 작업」 338x40",
+   "button#btn-filter-audit「조회」 56x36"
+  ]
+ },
+ {
+  "name": "80-session-expired",
+  "vp": "phone",
+  "file": "80-session-expired-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "a「이메일 인증 메일 보내기 / 재전송」 207x17"
+  ]
+ },
+ {
+  "name": "81-home-limited-permissions",
+  "vp": "phone",
+  "file": "81-home-limited-permissions-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "90-home-2d-fallback",
+  "vp": "phone",
+  "file": "90-home-2d-fallback-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": []
+ },
+ {
+  "name": "91-schools-2d-fallback",
+  "vp": "phone",
+  "file": "91-schools-2d-fallback-phone.webp",
+  "hscroll": false,
+  "offscreenRight": [],
+  "clipped": [],
+  "smallText": [],
+  "smallTargets": [
+   "button#btn-open-create-school「새 학교 등록」 338x36",
+   "input#school-search-input「학교 찾기」 338x40",
+   "select#school-status-select「상태」 338x40",
+   "button#btn-school-search「검색」 56x36",
+   "button「초대 코드」 85x36",
+   "button「아주긴이름을가진합성미래창의융합초등학교 더보기」 36x36",
+   "button「시험언덕초등학교 더보기」 36x36"
+  ]
+ }
+]
