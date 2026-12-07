@@ -79,6 +79,11 @@ function clipBoxes(el: HTMLElement): Box[] {
     const style = getComputedStyle(p);
     if (/(auto|scroll|hidden|clip)/.test(style.overflowX + style.overflowY)) boxes.push(p.getBoundingClientRect());
   }
+  // A row that slides under the table's header row (which stays put while the list scrolls) is out of sight too.
+  const th = el.closest('table')?.querySelector<HTMLElement>('thead th');
+  if (th && !el.closest('thead') && getComputedStyle(th).position === 'sticky') {
+    boxes.push({ top: th.getBoundingClientRect().bottom, bottom: Infinity, left: -Infinity, right: Infinity });
+  }
   return boxes;
 }
 

@@ -432,6 +432,8 @@ async function showTab(tab: AppState['activeTab']) {
   if (firstVisit) state.loadingTab = tab;
   stageGo(tab);
   render();
+  // A new room starts at its top (in 2D the page scrolls; in 3D the paper is redrawn).
+  if (!document.body.classList.contains('room-3d')) window.scrollTo(0, 0);
   if (!firstVisit && roomDataIsFresh(tab)) return;
   await refreshData('switch');
   if (state.loadingTab === tab) state.loadingTab = null;
@@ -501,6 +503,36 @@ function render() {
     renderDashboard();
   }
   attachNoticeDialogEvents();
+  syncStickyOffsets();
+}
+
+// The filter row and the table's header row stay at the top of the paper while a long list
+// scrolls (style.css, "찾기·거르기 줄"). Where they stop depends on what scrolls: the paper itself
+// in the 3D room (top edge), the page in 2D (under the fixed header). The header row stops under
+// the filter row, whose height changes when it wraps on a narrow paper, so both are measured.
+let stickyObserver: ResizeObserver | null = null;
+function syncStickyOffsets() {
+  stickyObserver?.disconnect();
+  stickyObserver = null;
+  const panel = document.getElementById('tab-content');
+  if (!panel) return;
+  const bar = panel.querySelector<HTMLElement>(':scope > .action-bar');
+  const nav = document.querySelector<HTMLElement>('.navbar');
+  const update = () => {
+    // 3D: the paper scrolls, and a sticky box stops below the paper's padding, so pull it up by
+    // that padding to sit on the paper's top edge (no rows peeking above it).
+    const top = document.body.classList.contains('room-3d')
+      ? -parseFloat(getComputedStyle(panel).paddingTop || '0')
+      : (nav?.offsetHeight ?? 0);
+    panel.style.setProperty('--sticky-top', `${top}px`);
+    panel.style.setProperty('--action-bar-h', `${bar ? bar.offsetHeight : 0}px`);
+  };
+  update();
+  if (typeof ResizeObserver !== 'undefined') {
+    stickyObserver = new ResizeObserver(update);
+    if (bar) stickyObserver.observe(bar);
+    if (nav) stickyObserver.observe(nav);
+  }
 }
 
 // Results of what the operator just did, always in the same place and shape: a strip at the top of
@@ -1359,7 +1391,7 @@ function renderGameReviewModal(game: GameSubmission): string {
             <div>설치판 호환: ${escapeHtml(gameCompatText(game))}</div>
             ${game.rejection_reason ? `<div>거절 사유: ${escapeHtml(game.rejection_reason)}</div>` : ''}
             ${game.revoke_reason ? `<div>철회 사유: ${escapeHtml(game.revoke_reason)}</div>` : ''}
-            ${game.package_hash ? `<details class="tech-details"><summary>기술 정보</summary><div>패키지 지문(SHA-256): <code>${escapeHtml(game.package_hash)}</code></div></details>` : ''}
+            ${game.package_hash ? `<details class="tech-details"><summary>기술 정보</summary><div>패키지 지문(SHA-256): <code class="hash-text">${escapeHtml(game.package_hash)}</code></div></details>` : ''}
           </div>
           ${files ? `<h4 class="sub-heading">파일 목록${pkg?.files_truncated ? ' (일부)' : ''}</h4><ul class="file-list">${files}</ul>` : ''}
           ${pkg?.entry_preview ? `<h4 class="sub-heading">시작 파일 미리보기${pkg.entry_preview_truncated ? ' (앞부분)' : ''}</h4><pre class="code-preview">${escapeHtml(pkg.entry_preview)}</pre>` : ''}

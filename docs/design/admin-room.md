@@ -17,7 +17,7 @@
 | 올리브 | `--adm-olive` | 진행 막대 같은 보조 표시(3D 장면의 식물 색과 같은 계열) |
 | 크림·갈색 | `--adm-bg`, `--adm-surface`, `--adm-text`, `--adm-muted`, `--adm-line*` | 바탕, 종이, 글자, 구분선 |
 
-활성 방 띠는 글자색(`--adm-text`)을 바탕으로 쓰는 진한 알약이다. 파랑(`--adm-focus`)은 키보드 초점 표시에만 쓴다.
+활성 방 띠는 글자색(`--adm-text`)을 바탕으로 쓰는 진한 알약이다. 파랑(`--adm-focus`)은 키보드 초점 표시에만 쓴다. 입력칸·선택 상자 테두리는 `--adm-field-border`(바탕·종이·보조 바탕 모두에서 3:1 이상)를 쓰고, 표 머리선·종이 가장자리 같은 장식 선은 `--adm-line-strong`을 쓴다.
 
 ## 3. 글꼴 (Google Fonts에서 고르고, 파일은 앱과 함께 배포 · CDN 없음)
 - 제목(화면 제목, 방 이름, 홈 헤드라인, 모달 제목, 3D 벽 글씨와 큰 숫자): **Hahmlet** — `"Hahmlet Variable", "Noto Serif KR", "Batang", "바탕", "AppleMyungjo", serif` (`--adm-serif`)

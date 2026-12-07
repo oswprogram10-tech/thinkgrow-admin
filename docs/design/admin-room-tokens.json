@@ -13,6 +13,7 @@
     "--adm-muted":        {"light": "#6c5f4f", "dark": "#b9ab93"},
     "--adm-line":         {"light": "#e3d8c7", "dark": "#3d382f"},
     "--adm-line-strong":  {"light": "#9c8d77", "dark": "#7c705d"},
+    "--adm-field-border": {"light": "#857660", "dark": "#918470"},
     "--adm-accent":       {"light": "#3f6d47", "dark": "#8fca9c"},
     "--adm-on-accent":    {"light": "#fbf8f2", "dark": "#13230f"},
     "--adm-accent-text":  {"light": "#35603d", "dark": "#a3d7b0"},
