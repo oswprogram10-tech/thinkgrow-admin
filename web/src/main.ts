@@ -232,8 +232,37 @@ async function init() {
   }
 }
 
-async function refreshData() {
+// When each list was last fetched. Moving between rooms skips the server while every list the
+// room shows is younger than LIST_FRESH_MS. Any other refresh (after a change, a filter, login)
+// forgets these times first, so it always fetches.
+type ListKey = 'shared' | 'invites' | 'audit' | 'apps' | 'games' | 'homeCounts';
+const LIST_FRESH_MS = 60_000;
+const ROOM_LISTS: Record<AppState['activeTab'], ListKey[]> = {
+  home: ['shared', 'invites', 'homeCounts'],
+  schools: ['shared'],
+  invites: ['shared', 'invites'],
+  join_requests: ['shared'],
+  school_applications: ['apps'],
+  game_reviews: ['games'],
+  audit: ['audit'],
+};
+const listFetchedAt = new Map<ListKey, number>();
+let listGeneration = 0;
+
+function roomDataIsFresh(tab: AppState['activeTab']): boolean {
+  const now = Date.now();
+  return ROOM_LISTS[tab].every((key) => now - (listFetchedAt.get(key) ?? -Infinity) < LIST_FRESH_MS);
+}
+
+// mode 'switch': only from showTab. Anything else is 'full' and drops the remembered times.
+async function refreshData(mode: 'full' | 'switch' = 'full') {
   if (!state.admin) return;
+  if (mode === 'full') {
+    listFetchedAt.clear();
+    listGeneration += 1;
+  }
+  const generation = listGeneration;
+  const fetched: ListKey[] = [];
 
   try {
     // The lists do not depend on each other, so they load at the same time.
@@ -262,6 +291,9 @@ async function refreshData() {
     state.schools = schoolRes.schools;
     state.joinRequests = reqRes.requests;
     state.pendingRequestsCount = reqRes.pending_count;
+    fetched.push('shared');
+    if (audRes) fetched.push('audit');
+    if (onHome && (homeApps || !canReadSchools()) && (homeGames || !canReviewGames())) fetched.push('homeCounts');
     if (audRes) {
       state.auditEvents = audRes.events;
       state.auditLoaded = true;
@@ -271,6 +303,7 @@ async function refreshData() {
     if (state.activeTab === 'school_applications' && canReadSchools()) {
       state.schoolApplications = (await fetchSchoolApplications(state.schoolApplicationStatus)).applications;
       state.schoolApplicationsLoaded = true;
+      fetched.push('apps');
       if (state.schoolApplicationStatus === 'pending') {
         state.pendingSchoolApplicationsCount = state.schoolApplications.length;
       }
@@ -278,6 +311,7 @@ async function refreshData() {
     if (state.activeTab === 'game_reviews' && canReviewGames()) {
       state.gameReviews = (await fetchGameReviews(state.gameReviewStatus)).submissions;
       state.gameReviewsLoaded = true;
+      fetched.push('games');
       if (state.gameReviewStatus === 'pending_review') {
         state.pendingGameReviewsCount = state.gameReviews.length;
       }
@@ -290,6 +324,12 @@ async function refreshData() {
       state.invites = invRes.invites;
     } else if (state.selectedSchoolId) {
       state.invites = (await fetchInvitesForSchool(state.selectedSchoolId)).invites;
+    }
+    fetched.push('invites');
+    // A change made while this was loading has already marked everything old: keep it that way.
+    if (generation === listGeneration) {
+      const now = Date.now();
+      fetched.forEach((key) => listFetchedAt.set(key, now));
     }
   } catch (err: any) {
     console.error('Data refresh error:', err);
@@ -327,7 +367,8 @@ function emptyRow(tab: AppState['activeTab'], colspan: number, emptyText: string
 }
 
 // Switch views at once: the new room is drawn right away (with "loading" in a list that was never
-// fetched), then the data is refreshed and the room drawn again.
+// fetched), then the data is refreshed and the room drawn again. Lists fetched less than a minute
+// ago are not fetched again.
 async function showTab(tab: AppState['activeTab']) {
   state.activeTab = tab;
   state.errorMessage = null;
@@ -335,7 +376,8 @@ async function showTab(tab: AppState['activeTab']) {
   if (firstVisit) state.loadingTab = tab;
   stageGo(tab);
   render();
-  await refreshData();
+  if (!firstVisit && roomDataIsFresh(tab)) return;
+  await refreshData('switch');
   if (state.loadingTab === tab) state.loadingTab = null;
   if (state.activeTab === tab && (firstVisit || !userIsEditing() || state.errorMessage)) render();
 }

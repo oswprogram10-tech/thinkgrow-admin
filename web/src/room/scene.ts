@@ -9,6 +9,7 @@ import {
   ROOM_SUB,
   boardRooms,
   fovFor,
+  REVEAL_AT,
   sheetSize,
   wallTitlePlace,
   isNarrow,
@@ -639,8 +640,11 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     announceArrival();
   }
 
-  function announceArrival() {
-    const room = rooms[indexAt(yaw)];
+  // Tell the page which room is in front and where its paper is on screen. `atIndex` is the wall
+  // being turned to: near the end of a turn the paper is announced early, measured from where
+  // the camera will stop, so the HTML paper can start fading in before the turn ends.
+  function announceArrival(atIndex = indexAt(yaw)) {
+    const room = rooms[atIndex];
     arrived = room;
     if (room === 'home') {
       hooks.onArrive('home', null);
@@ -651,7 +655,10 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       hooks.onArrive(room, null);
       return;
     }
-    // Project the paper's four corners to screen pixels: that is where the HTML paper goes.
+    // Project the paper's four corners to screen pixels from the resting camera in front of that wall.
+    const saved = { yaw, dolly, x: par.x, y: par.y };
+    yaw = yawFor(atIndex, N); dolly = 0; par.set(0, 0);
+    placeCamera();
     s.sheet.updateWorldMatrix(true, false);
     let l = 1e9;
     let t = 1e9;
@@ -663,6 +670,8 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       const py = ((1 - v.y) / 2) * innerHeight;
       l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py);
     }
+    yaw = saved.yaw; dolly = saved.dolly; par.set(saved.x, saved.y);
+    placeCamera();
     hooks.onArrive(room, { left: Math.round(l), top: Math.round(t), width: Math.round(r - l), height: Math.round(b - t) });
   }
 
@@ -750,6 +759,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       yaw = from + (to - from) * ease(p);
       dolly = Math.sin(p * Math.PI) * Math.min(1.6, (Math.abs(to - from) / STEP) * 0.9);
       if (p >= 1) { finishTravel(); return; }
+      if (p >= REVEAL_AT && arrived === null) announceArrival(travelIndex);
       needRender = true;
     }
     if (atHome) {

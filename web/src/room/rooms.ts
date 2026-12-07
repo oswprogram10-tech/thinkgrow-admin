@@ -21,10 +21,15 @@ export const ROOM_ORDER: readonly RoomId[] = [
 ];
 
 // Travel time: a short turn is quick, a half-turn is the slowest. Shorter than the
-// design draft because operators move between rooms many times a day.
-export const TRAVEL_BASE_MS = 600;
-export const TRAVEL_PER_STEP_MS = 220;
-export const TRAVEL_MAX_MS = 1300;
+// design draft because operators move between rooms many times a day
+// (next wall 620 ms, a half-turn at most 1000 ms).
+export const TRAVEL_BASE_MS = 450;
+export const TRAVEL_PER_STEP_MS = 170;
+export const TRAVEL_MAX_MS = 1000;
+
+// Share of the turn after which the room's paper starts to fade in. The eased turn has
+// almost stopped by then, so the paper is already where it will stay.
+export const REVEAL_AT = 0.85;
 
 // Screens narrower than this width/height ratio use the tall paper layout.
 export const NARROW_ASPECT = 0.85;

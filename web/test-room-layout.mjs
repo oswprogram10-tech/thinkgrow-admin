@@ -16,7 +16,7 @@ writeFileSync(file, js);
 const rooms = await import(pathToFileURL(file).href);
 const {
   ROOM_ORDER, visibleRooms, yawFor, shortestDelta, nearestIndex, travelMs, isNarrow, fovFor,
-  TRAVEL_MAX_MS, boardRooms, sheetSize, wallTitlePlace, VIEW_WIDE,
+  TRAVEL_MAX_MS, REVEAL_AT, boardRooms, sheetSize, wallTitlePlace, VIEW_WIDE,
 } = rooms;
 
 const near = (actual, expected, eps = 1e-9) => assert.ok(Math.abs(actual - expected) < eps, `${actual} !~ ${expected}`);
@@ -62,12 +62,17 @@ assert.equal(nearestIndex(step * 7 * 3 + step, 7), 1);
 
 // travelMs: no motion when reduced, grows with distance, capped.
 assert.equal(travelMs(step * 3, step, true), 0);
-assert.equal(travelMs(0, step, false), 600);
-assert.equal(travelMs(step, step, false), 820);
-assert.equal(travelMs(-step, step, false), 820);
-assert.equal(travelMs(Math.PI, step, false), Math.min(TRAVEL_MAX_MS, 600 + (220 * Math.PI) / step));
+assert.equal(travelMs(0, step, false), 450);
+assert.equal(travelMs(step, step, false), 620); // next wall
+assert.equal(travelMs(-step, step, false), 620);
+assert.equal(travelMs(Math.PI, step, false), Math.min(TRAVEL_MAX_MS, 450 + (170 * Math.PI) / step));
+assert.ok(travelMs(Math.PI, step, false) <= 1000); // a half-turn stays under a second
 assert.equal(travelMs(Math.PI * 100, step, false), TRAVEL_MAX_MS);
-assert.ok(TRAVEL_MAX_MS <= 1300);
+assert.ok(TRAVEL_MAX_MS <= 1000);
+// The paper starts to show late in the turn, when the eased turn has nearly stopped.
+assert.ok(REVEAL_AT >= 0.8 && REVEAL_AT < 1);
+const easeOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+assert.ok(1 - easeOut(REVEAL_AT) < 0.02, 'less than 2% of the turn left when the paper shows');
 
 // isNarrow: aspect below 0.85.
 assert.equal(isNarrow(1280, 800), false);
