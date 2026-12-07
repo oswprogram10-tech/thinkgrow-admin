@@ -1475,3 +1475,16 @@ body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board:focus
     padding: 0;
   }
 }
+
+/* ── 터치 화면: 누르는 것은 모두 44×44px 이상 (디자인 시스템 "터치 대상 44×44px") ──
+   마우스 화면은 지금 크기를 유지해 목록이 한눈에 더 많이 보이게 한다. */
+@media (any-pointer: coarse) {
+  .btn-sm { min-height: 44px; }
+  .btn-sm.btn-icon { width: 44px; }
+  .search-input,
+  .select-input,
+  .select-input.compact { min-height: 44px; }
+  .menu button { min-height: 44px; }
+  .auth-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .tech-details summary { display: flex; align-items: center; min-height: 44px; padding: 0; }
+}
