@@ -31,6 +31,7 @@ import {
 import { createSessionActivity } from './session-activity';
 import { appAlert, appConfirm, appConfirmWithInput, confirmIsOpen } from './confirm-dialog';
 import { joinStatusLabel, loginErrorText, shortDateTime } from './messages';
+import { AUDIT_ACTION_GROUPS, auditActionLabel, auditActor, auditResult, auditSummary, auditTargetType } from './audit-words';
 import { hasOpenRowMenu, installRowMenus, rowMenu } from './row-menu';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
@@ -1241,19 +1242,34 @@ function renderGameReviewModal(game: GameSubmission): string {
 }
 
 function renderAuditTab(): string {
+  const schoolName = (id: string) => state.schools.find((school) => school.school_id === id)?.name;
   const rows = state.auditEvents.map((ev) => {
-    const summary = ev.after_summary ? JSON.stringify(ev.after_summary) : '-';
+    const [resultLabel, resultClass] = auditResult(ev.result);
+    const target = ev.target_type === 'school' ? schoolName(ev.target_id) : undefined;
+    const summary = auditSummary(ev.before_summary, ev.after_summary, schoolName);
+    const raw = JSON.stringify({ before: ev.before_summary ?? null, after: ev.after_summary ?? null }, null, 1);
+    const summaryHtml = summary.lines.length
+      ? `<ul class="audit-lines">${summary.lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
+      : '<span class="muted-small">-</span>';
     return `
       <tr>
-        <td><small>${escapeHtml(ev.timestamp.slice(0, 19).replace('T', ' '))}</small></td>
-        <td data-label="동작"><code>${escapeHtml(ev.action)}</code></td>
-        <td data-label="대상">${escapeHtml(ev.target_type)} / <code>${escapeHtml(ev.target_id)}</code></td>
-        <td data-label="수행자"><small>${escapeHtml(ev.admin_uid.slice(0, 10))}...</small></td>
-        <td data-label="결과"><span class="badge ${ev.result === 'success' ? 'badge-active' : 'badge-rejected'}">${escapeHtml(ev.result)}</span></td>
-        <td data-label="변경"><small class="mono">${escapeHtml(summary)}</small></td>
+        <td class="nowrap"><small>${escapeHtml(shortDateTime(ev.timestamp))}</small></td>
+        <td data-label="동작" class="audit-action"><strong title="${escapeHtml(ev.action)}">${escapeHtml(auditActionLabel(ev.action))}</strong></td>
+        <td data-label="대상">${escapeHtml(auditTargetType(ev.target_type))}${target ? ` · ${escapeHtml(target)}` : ''}<br /><small class="mono id-text">${escapeHtml(ev.target_id)}</small></td>
+        <td data-label="수행자"><span class="audit-actor" title="${escapeHtml(ev.admin_uid)}">${escapeHtml(auditActor(ev.admin_uid, ev.admin_email)).replace('@', '<wbr>@')}</span></td>
+        <td data-label="결과" class="nowrap"><span class="badge ${resultClass}">${escapeHtml(resultLabel)}</span></td>
+        <td data-label="바뀐 내용">
+          ${summaryHtml}
+          ${summary.hasMore ? `<details class="tech-details"><summary>원본 기록</summary><pre class="code-preview">${escapeHtml(raw)}</pre></details>` : ''}
+        </td>
       </tr>
     `;
   }).join('');
+
+  const groups = AUDIT_ACTION_GROUPS.map((group) => `
+          <optgroup label="${escapeHtml(group.group)}">
+            ${group.actions.map(([value, label]) => `<option value="${escapeHtml(value)}" ${state.auditActionFilter === value ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}
+          </optgroup>`).join('');
 
   return `
     ${roomHead('감사 이력', '누가 언제 무엇을 바꿨는지 남은 기록입니다. 비밀번호와 코드 원문은 남기지 않습니다.')}
@@ -1262,29 +1278,22 @@ function renderAuditTab(): string {
       <div class="filter-group">
         <select id="audit-action-select" class="select-input" aria-label="관리 작업">
           <option value="">모든 관리 작업</option>
-          <option value="schools.create" ${state.auditActionFilter === 'schools.create' ? 'selected' : ''}>schools.create (학교 등록)</option>
-          <option value="schools.update" ${state.auditActionFilter === 'schools.update' ? 'selected' : ''}>schools.update (학교 수정)</option>
-          <option value="invites.issue" ${state.auditActionFilter === 'invites.issue' ? 'selected' : ''}>invites.issue (초대 코드 발급)</option>
-          <option value="invites.rotate" ${state.auditActionFilter === 'invites.rotate' ? 'selected' : ''}>invites.rotate (초대 코드 회전)</option>
-          <option value="invites.revoke" ${state.auditActionFilter === 'invites.revoke' ? 'selected' : ''}>invites.revoke (초대 코드 폐기)</option>
-          <option value="join_requests.approve" ${state.auditActionFilter === 'join_requests.approve' ? 'selected' : ''}>join_requests.approve (가입 승인)</option>
-          <option value="join_requests.reject" ${state.auditActionFilter === 'join_requests.reject' ? 'selected' : ''}>join_requests.reject (가입 반려)</option>
-          <option value="join_requests.revoke_approval" ${state.auditActionFilter === 'join_requests.revoke_approval' ? 'selected' : ''}>join_requests.revoke_approval (승인 취소)</option>
+          ${groups}
         </select>
         <button class="btn btn-secondary btn-sm" id="btn-filter-audit">조회</button>
       </div>
     </div>
 
     <div class="table-container">
-      <table class="data-table">
+      <table class="data-table audit-table">
         <thead>
           <tr>
             <th>일시 (UTC)</th>
             <th>동작</th>
             <th>대상</th>
-            <th>수행자 UID</th>
+            <th>수행자</th>
             <th>결과</th>
-            <th>변경 내용 요약 (비밀값 제외)</th>
+            <th>바뀐 내용</th>
           </tr>
         </thead>
         <tbody>

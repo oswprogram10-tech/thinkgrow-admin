@@ -54,3 +54,24 @@ def test_audit_filtering_and_permissions(make_admin_client, authed_client):
     res_forbidden = no_audit.get("/api/admin/audit-events")
     assert res_forbidden.status_code == 403
     assert res_forbidden.json()["code"] == "ADMIN_FORBIDDEN"
+
+
+def test_audit_events_show_operator_email(authed_client):
+    authed_client.post("/api/admin/schools", json={"name": "이메일 표시 초등학교", "region": "경기도"})
+    res = authed_client.get("/api/admin/audit-events?action=schools.create")
+    assert res.status_code == 200
+    ev = res.json()["events"][0]
+    assert ev["admin_uid"] == "admin_super"
+    assert ev["admin_email"] == "admin_super@thinkgrow.app"
+
+
+def test_audit_events_skip_email_for_non_operator_actors(authed_client, mock_db):
+    from api.repositories.audit import record_audit_event
+    record_audit_event("system:join-request-expiry", "join_requests.expire", "join_request", "jr_x",
+                       after_summary={"status": "expired"}, db=mock_db)
+    record_audit_event("school_admin:sadm_1", "memberships.suspend", "school_membership", "t_1", db=mock_db)
+    res = authed_client.get("/api/admin/audit-events")
+    assert res.status_code == 200
+    by_actor = {ev["admin_uid"]: ev for ev in res.json()["events"]}
+    assert by_actor["system:join-request-expiry"]["admin_email"] is None
+    assert by_actor["school_admin:sadm_1"]["admin_email"] is None

@@ -144,6 +144,7 @@ export interface AuditEvent {
   result: string;
   request_id?: string | null;
   timestamp: string;
+  admin_email?: string | null;
 }
 
 export interface AuditListResponse {
