@@ -113,7 +113,7 @@ export const ROOM_LABEL: Record<RoomId, string> = {
 // Small spaced-out line under a wall title.
 export const ROOM_SUB: Record<RoomId, string> = {
   home: '생 각 쑥 쑥   ·   오 늘 의   일',
-  join_requests: '교 사   가 입   심 사',
+  join_requests: '교 사   가 입   현 황',
   school_applications: '새   학 교   승 인',
   game_reviews: '공 개   전   확 인',
   schools: '등 록 된   학 교',
@@ -127,6 +127,10 @@ export interface RoomCounts {
   game_reviews: number;
   schools: number;
   invites: number;
+  // Name of the school the invite count belongs to (written on the home frame).
+  inviteSchool?: string;
+  // Small line on the school-application board when this operator can only look.
+  schoolApplicationsNote?: string;
 }
 
 // Rooms that get a hanging board on the home wall (1 to 3 of them).

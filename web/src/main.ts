@@ -437,7 +437,7 @@ function render() {
     appContainer.innerHTML = `
       <div class="loading-screen">
         <div class="spinner"></div>
-        <p>생각쑥쑥 관리자 시스템을 준비하는 중입니다...</p>
+        <p>생각쑥쑥 관리실을 준비하는 중입니다...</p>
       </div>
     `;
     return;
@@ -501,7 +501,7 @@ function renderLogin() {
   appContainer.innerHTML = `
     <div class="auth-shell">
       <div class="auth-topbar">
-        <span class="auth-brand">생각쑥쑥 관리자</span>
+        <span class="auth-brand">생각쑥쑥 관리실</span>
         ${themeToggleHtml()}
       </div>
       <div class="auth-container">
@@ -586,10 +586,16 @@ function tabDefinitions(): TabDef[] {
   ];
 }
 
+// Only what this operator can act on. Teacher join requests are decided by school admins,
+// and school applications need write permission; both still show on their own boards.
 function pendingTotal(): number {
-  return state.pendingRequestsCount
-    + (canReadSchools() ? state.pendingSchoolApplicationsCount : 0)
+  return (canWriteSchools() ? state.pendingSchoolApplicationsCount : 0)
     + (canReviewGames() ? state.pendingGameReviewsCount : 0);
+}
+
+// The school the invite-code numbers belong to (the one picked in the invite room).
+function inviteSchoolName(): string {
+  return state.schools.find((school) => school.school_id === state.selectedSchoolId)?.name ?? '';
 }
 
 const SPROUT_ICON = `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -680,6 +686,8 @@ function connectRoom() {
       game_reviews: state.pendingGameReviewsCount,
       schools: state.schools.length,
       invites: state.invites.filter((invite) => invite.status === 'active').length,
+      inviteSchool: inviteSchoolName(),
+      schoolApplicationsNote: canWriteSchools() ? '' : '보기만 할 수 있음',
     }),
     pick: (room) => { void showTab(room); },
     isBlocked: () => confirmIsOpen() || hasOpenRowMenu()
@@ -763,19 +771,28 @@ function boardHtml(opts: BoardOptions): string {
       <span class="board-note">${escapeHtml(opts.note)}</span>
       <span class="board-name">${escapeHtml(opts.name)}</span>
       <span class="board-count">${opts.count}</span>
-      <span class="board-unit">${clear ? '처리할 일 없음' : escapeHtml(opts.unit)}</span>
+      <span class="board-unit">${clear ? '대기 없음' : escapeHtml(opts.unit)}</span>
       <span class="board-go">${escapeHtml(opts.go)} →</span>
     </button>`;
 }
 
+// "12월 7일 월요일 · 한낮": the word follows the light/dark screen, so it is redrawn on a theme switch.
+function homeDateLine(): string {
+  const today = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' }).format(new Date());
+  return `${today} · ${getTheme() === 'dark' ? '저녁' : '한낮'}`;
+}
+
+window.addEventListener('admin-theme-change', () => {
+  const line = document.getElementById('home-date');
+  if (line) line.textContent = homeDateLine();
+});
+
 function renderHomeTab(): string {
-  const today = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date());
-  const timeOfDay = getTheme() === 'dark' ? '저녁' : '한낮';
 
   const boards = [
-    boardHtml({ tab: 'join_requests', id: 'btn-go-requests', note: '교사 가입 심사', name: '가입 요청', count: state.pendingRequestsCount, unit: '건 대기', go: '열어 보기', pending: true }),
+    boardHtml({ tab: 'join_requests', id: 'btn-go-requests', note: '학교 관리자가 처리', name: '가입 요청', count: state.pendingRequestsCount, unit: '건 대기', go: '열어 보기', pending: true }),
     canReadSchools()
-      ? boardHtml({ tab: 'school_applications', note: '새 학교 승인', name: '학교 신청', count: state.pendingSchoolApplicationsCount, unit: '건 대기', go: '열어 보기', pending: true })
+      ? boardHtml({ tab: 'school_applications', note: canWriteSchools() ? '새 학교 승인' : '보기만 할 수 있음', name: '학교 신청', count: state.pendingSchoolApplicationsCount, unit: '건 대기', go: '열어 보기', pending: true })
       : '',
     canReviewGames()
       ? boardHtml({ tab: 'game_reviews', note: '공개 전 확인', name: '게임 검토', count: state.pendingGameReviewsCount, unit: '건 대기', go: '열어 보기', pending: true })
@@ -784,7 +801,7 @@ function renderHomeTab(): string {
     state.selectedSchoolId
       ? boardHtml({
         tab: 'invites',
-        note: '쓰는 초대 코드',
+        note: `${inviteSchoolName()} 사용 중`,
         name: '초대 코드',
         count: state.invites.filter((invite) => invite.status === 'active').length,
         unit: '개',
@@ -795,7 +812,7 @@ function renderHomeTab(): string {
 
   return `
     <div class="home-overlay">
-      <p class="eyebrow">${escapeHtml(`${today} · ${timeOfDay}`)}</p>
+      <p class="eyebrow" id="home-date">${escapeHtml(homeDateLine())}</p>
       <h2 class="home-headline">처리할 일 ${pendingTotal()}건</h2>
     </div>
     <div class="card-grid">${boards}</div>
@@ -822,7 +839,7 @@ function renderSchoolsTab(): string {
         <td data-label="등록일" class="nowrap"><small>${escapeHtml(shortDate(school.created_at))}</small></td>
         <td>
           <div class="actions">
-            <button class="btn btn-primary btn-sm btn-school-invites" data-id="${escapeHtml(school.school_id)}">초대 코드</button>
+            <button class="btn btn-secondary btn-sm btn-school-invites" data-id="${escapeHtml(school.school_id)}">초대 코드</button>
             ${rowMenu(school.name, [
               { label: '정보 수정', className: 'btn-edit-school', attrs: { 'data-id': school.school_id } },
               { label: '소속 교사', className: 'btn-school-members', attrs: { 'data-id': school.school_id } },
@@ -862,7 +879,7 @@ function renderSchoolsTab(): string {
             <th>가입 상태</th>
             <th class="col-revision">버전</th>
             <th>등록일</th>
-            <th>작업</th>
+            <th class="col-actions">작업</th>
           </tr>
         </thead>
         <tbody>
@@ -896,7 +913,7 @@ function renderInvitesTab(): string {
         <td data-label="상태">${statusBadge}</td>
         <td data-label="사용량">
           <strong>${inv.successful_uses + inv.reserved_uses} / ${inv.max_uses}</strong>
-          <br/><small>(예약: ${inv.reserved_uses}석, 완료: ${inv.successful_uses}석, 잔여: ${remaining}석)</small>
+          <br/><small>가입 완료 ${inv.successful_uses}명 · 진행 중 ${inv.reserved_uses}명 · 남은 자리 ${remaining}명</small>
         </td>
         <td data-label="만료일" class="nowrap"><small>${escapeHtml(shortDate(inv.expires_at))}</small></td>
         <td data-label="메모">${escapeHtml(inv.memo || '-')}</td>
@@ -930,8 +947,8 @@ function renderInvitesTab(): string {
     </div>
 
     ${state.oneTimeSecretCode ? `
-      <div class="alert alert-warning">
-        <h4>⚠️ ${escapeHtml(state.oneTimeSecretCode.title)}</h4>
+      <div class="alert alert-secret" role="status">
+        <h4>${escapeHtml(state.oneTimeSecretCode.title)}</h4>
         <p>이 코드는 <strong>지금 한 번만</strong> 보여 드립니다. 서버에는 코드를 알아볼 수 없는 형태로만 저장되어 이 안내를 닫으면 다시 볼 수 없습니다. 지금 복사해서 교사에게 안전하게 전달하세요.</p>
         <div class="code-display-box">
           <span id="secret-code-text">${escapeHtml(state.oneTimeSecretCode.code)}</span>
@@ -950,7 +967,7 @@ function renderInvitesTab(): string {
             <th>정원 / 사용량</th>
             <th>만료일</th>
             <th>관리자 메모</th>
-            <th>작업</th>
+            <th class="col-actions">작업</th>
           </tr>
         </thead>
         <tbody>
@@ -986,7 +1003,7 @@ function renderJoinRequestsTab(): string {
         <td data-label="신청 일시" class="nowrap"><small>${escapeHtml(shortDateTime(req.created_at))}</small></td>
         <td>
           <div class="actions">
-            <button class="btn btn-secondary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">심사하기</button>
+            <button class="btn btn-secondary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">자세히 보기</button>
           </div>
         </td>
       </tr>
@@ -1008,7 +1025,7 @@ function renderJoinRequestsTab(): string {
         </select>
         <select id="req-status-select" class="select-input" aria-label="상태">
           <option value="">전체 상태</option>
-          <option value="pending" ${state.requestStatusFilter === 'pending' ? 'selected' : ''}>심사 대기 (${state.pendingRequestsCount})</option>
+          <option value="pending" ${state.requestStatusFilter === 'pending' ? 'selected' : ''}>대기 중 (${state.pendingRequestsCount})</option>
           <option value="approved" ${state.requestStatusFilter === 'approved' ? 'selected' : ''}>승인됨</option>
           <option value="rejected" ${state.requestStatusFilter === 'rejected' ? 'selected' : ''}>반려됨</option>
           <option value="revoked" ${state.requestStatusFilter === 'revoked' ? 'selected' : ''}>승인 취소됨</option>
@@ -1028,7 +1045,7 @@ function renderJoinRequestsTab(): string {
             <th>상태</th>
             <th>사용 코드</th>
             <th>신청 일시</th>
-            <th>심사</th>
+            <th class="col-actions">작업</th>
           </tr>
         </thead>
         <tbody>
@@ -1067,7 +1084,7 @@ function renderSchoolApplicationsTab(): string {
         <td>
           ${pending ? `
             <div class="actions">
-              <button class="btn btn-accent btn-sm btn-school-app-approve" data-id="${escapeHtml(app.application_id)}">승인</button>
+              <button class="btn btn-primary btn-sm btn-school-app-approve" data-id="${escapeHtml(app.application_id)}">승인</button>
               ${app.school_id ? '' : rowMenu(`${app.school_name} 신청`, [
                 { label: '반려', className: 'btn-school-app-reject', attrs: { 'data-id': app.application_id } },
               ])}
@@ -1080,7 +1097,7 @@ function renderSchoolApplicationsTab(): string {
     `<option value="${value}" ${state.schoolApplicationStatus === value ? 'selected' : ''}>${label}</option>`;
   const setup = state.schoolApplicationSetup;
   return `
-    ${roomHead('학교 신청', '학교가 보낸 이용 신청입니다. 승인하면 학교를 만들고 신청자를 학교 관리자로 지정하며, 설정 메일이 갑니다. 학교를 없애려면 학교 탭에서 상태를 "보관됨"으로 바꾸세요.')}
+    ${roomHead('학교 신청', '학교가 보낸 이용 신청입니다. 승인하면 학교가 만들어지고, 신청자가 학교 관리자가 되어 설정 메일을 받습니다.')}
 
     <div class="action-bar">
       <div class="filter-group">
@@ -1102,7 +1119,7 @@ function renderSchoolApplicationsTab(): string {
     <div class="table-container">
       <table class="data-table">
         <thead>
-          <tr><th>학교</th><th>신청자(학교 관리자)</th><th>상태</th><th>신청 일시</th><th>처리</th></tr>
+          <tr><th>학교</th><th>신청자(학교 관리자)</th><th>상태</th><th>신청 일시</th><th class="col-actions">작업</th></tr>
         </thead>
         <tbody>
           ${rows || emptyRow('school_applications', 5, '해당 상태의 학교 신청이 없습니다.')}
@@ -1178,7 +1195,7 @@ function renderGameReviewsTab(): string {
     <div class="table-container">
       <table class="data-table">
         <thead>
-          <tr><th>게임</th><th>버전</th><th>상태</th><th>공개 범위</th><th>설치판 호환</th><th>제출 일시</th><th>검토</th></tr>
+          <tr><th>게임</th><th>버전</th><th>상태</th><th>공개 범위</th><th>설치판 호환</th><th>제출 일시</th><th class="col-actions">작업</th></tr>
         </thead>
         <tbody>
           ${rows || emptyRow('game_reviews', 7, '해당 상태의 게임 제출물이 없습니다.')}
@@ -2271,7 +2288,7 @@ function attachDashboardEvents() {
         closeModal();
         state.oneTimeSecretCode = {
           code: res.code,
-          title: `제${res.invite.generation}세대 초대 코드 발급 완료`,
+          title: `제${res.invite.generation}세대 초대 코드를 만들었습니다`,
           expiresAt: res.invite.expires_at,
         };
         await refreshData();
@@ -2303,7 +2320,7 @@ function attachDashboardEvents() {
         closeModal();
         state.oneTimeSecretCode = {
           code: res.code,
-          title: `제${res.invite.generation}세대 회전 초대 코드 발급 완료`,
+          title: `제${res.invite.generation}세대 새 코드로 바꿨습니다`,
           expiresAt: res.invite.expires_at,
         };
         await refreshData();

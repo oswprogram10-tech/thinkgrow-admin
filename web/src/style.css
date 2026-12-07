@@ -346,6 +346,15 @@ body.is-busy::before {
   margin-bottom: 6px;
 }
 
+/* 1회 표시 코드: 성공(초록) 바탕 + 주의 띠(왼쪽 주황). 오류처럼 보이지 않게 */
+.alert-secret {
+  background-color: var(--adm-accent-soft);
+  border-color: color-mix(in srgb, var(--adm-accent) 30%, transparent);
+  border-left: 4px solid var(--adm-clay);
+  color: var(--adm-text);
+}
+.alert-secret h4 { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--adm-accent-text); }
+
 .alert-info {
   background-color: var(--adm-accent-soft);
   border-color: color-mix(in srgb, var(--adm-accent) 30%, transparent);
@@ -816,6 +825,9 @@ body:not(.room-3d) .navbar {
 .nowrap { white-space: nowrap; }
 /* 긴 식별자는 필요할 때만 줄을 바꾼다(글자마다 쪼개지 않게) */
 .mono.id-text { word-break: normal; overflow-wrap: anywhere; }
+
+/* 작업 열 머리말은 오른쪽 정렬 버튼 위에 */
+.data-table th.col-actions { text-align: right; }
 
 .actions {
   display: flex;
