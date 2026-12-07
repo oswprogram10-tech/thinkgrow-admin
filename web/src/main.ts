@@ -366,15 +366,58 @@ function listLoaded(tab: AppState['activeTab']): boolean {
   return true;
 }
 
+// What an empty list says: why it is empty and, when there is one, the next thing to do.
+interface EmptyContent {
+  title: string;
+  hint?: string;
+  // data-empty-action value: "click:<element id>" or one of the reset actions in attachEmptyActions.
+  action?: { label: string; value: string };
+}
+
+function emptyStateInner(content: EmptyContent): string {
+  return `<p class="empty-title">${escapeHtml(content.title)}</p>`
+    + (content.hint ? `<p class="empty-hint">${escapeHtml(content.hint)}</p>` : '')
+    + (content.action ? `<button type="button" class="btn btn-secondary btn-sm" data-empty-action="${escapeHtml(content.action.value)}">${escapeHtml(content.action.label)}</button>` : '');
+}
+
+function emptyCell(colspan: number, content: EmptyContent): string {
+  return `<tr><td colspan="${colspan}" class="empty-state">${emptyStateInner(content)}</td></tr>`;
+}
+
 // The table row shown when a list has no rows: loading, failed to load, or really empty.
-function emptyRow(tab: AppState['activeTab'], colspan: number, emptyText: string): string {
+function emptyRow(tab: AppState['activeTab'], colspan: number, empty: EmptyContent): string {
   if (state.loadingTab === tab) {
     return `<tr><td colspan="${colspan}" class="empty-state is-loading" role="status">목록을 불러오는 중입니다…</td></tr>`;
   }
   if (!listLoaded(tab)) {
     return `<tr><td colspan="${colspan}" class="empty-state">목록을 불러오지 못했습니다. <button type="button" class="btn btn-secondary btn-sm btn-retry-list">다시 불러오기</button></td></tr>`;
   }
-  return `<tr><td colspan="${colspan}" class="empty-state">${emptyText}</td></tr>`;
+  return emptyCell(colspan, empty);
+}
+
+// Buttons inside empty lists.
+function attachEmptyActions() {
+  document.querySelectorAll<HTMLButtonElement>('[data-empty-action]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const value = btn.dataset.emptyAction || '';
+      if (value.startsWith('click:')) {
+        document.getElementById(value.slice(6))?.click();
+        return;
+      }
+      if (value === 'members-all') {
+        state.schoolMembersFilterState = '';
+        if (state.selectedMemberSchool) await loadSchoolMembers(state.selectedMemberSchool.school_id);
+        return;
+      }
+      if (value === 'schools-all') { state.schoolSearch = ''; state.schoolStatusFilter = ''; }
+      if (value === 'requests-all') { state.requestSchoolFilter = ''; state.requestStatusFilter = ''; }
+      if (value === 'apps-pending') { state.schoolApplicationStatus = 'pending'; state.schoolApplicationSetup = null; }
+      if (value === 'games-pending') state.gameReviewStatus = 'pending_review';
+      if (value === 'audit-all') state.auditActionFilter = '';
+      await refreshData();
+      render();
+    });
+  });
 }
 
 // Switch views at once: the new room is drawn right away (with "loading" in a list that was never
@@ -959,7 +1002,9 @@ function renderSchoolsTab(): string {
           </tr>
         </thead>
         <tbody>
-          ${rows.length > 0 ? rows : `<tr><td colspan="7" class="empty-state">등록된 학교가 없습니다.</td></tr>`}
+          ${rows.length > 0 ? rows : emptyCell(7, state.schoolSearch || state.schoolStatusFilter
+            ? { title: '조건에 맞는 학교가 없습니다.', hint: '학교 이름이나 지역의 일부만 넣어도 찾을 수 있습니다.', action: { label: '조건 지우고 모두 보기', value: 'schools-all' } }
+            : { title: '아직 등록된 학교가 없습니다.', hint: '학교 신청을 승인하면 학교가 생깁니다. 직접 등록할 수도 있습니다.', action: canWriteSchools() ? { label: '새 학교 등록', value: 'click:btn-open-create-school' } : undefined })}
         </tbody>
       </table>
     </div>
@@ -1047,7 +1092,9 @@ function renderInvitesTab(): string {
           </tr>
         </thead>
         <tbody>
-          ${inviteRows.length > 0 ? inviteRows : `<tr><td colspan="6" class="empty-state">해당 학교에 발급된 초대 코드가 없습니다.</td></tr>`}
+          ${inviteRows.length > 0 ? inviteRows : emptyCell(6, !selectedSchool
+            ? { title: '학교를 먼저 등록하세요.', hint: '초대 코드는 학교마다 만듭니다.' }
+            : { title: '이 학교에는 초대 코드가 없습니다.', hint: '교사는 초대 코드를 넣어야 이 학교로 가입할 수 있습니다.', action: canIssue ? { label: '새 초대 코드 발급', value: 'click:btn-open-issue-invite' } : undefined })}
         </tbody>
       </table>
     </div>
@@ -1124,7 +1171,9 @@ function renderJoinRequestsTab(): string {
           </tr>
         </thead>
         <tbody>
-          ${rows.length > 0 ? rows : `<tr><td colspan="7" class="empty-state">해당 조건의 가입 신청이 없습니다.</td></tr>`}
+          ${rows.length > 0 ? rows : emptyCell(7, state.requestSchoolFilter || state.requestStatusFilter
+            ? { title: '이 조건의 가입 요청이 없습니다.', action: { label: '모든 요청 보기', value: 'requests-all' } }
+            : { title: '아직 가입 요청이 없습니다.', hint: '교사가 초대 코드로 가입을 신청하면 여기에 나타납니다. 승인·반려는 각 학교 관리자가 합니다.' })}
         </tbody>
       </table>
     </div>
@@ -1197,7 +1246,9 @@ function renderSchoolApplicationsTab(): string {
           <tr><th>학교</th><th>신청자(학교 관리자)</th><th>상태</th><th>신청 일시</th><th class="col-actions">작업</th></tr>
         </thead>
         <tbody>
-          ${rows || emptyRow('school_applications', 5, '해당 상태의 학교 신청이 없습니다.')}
+          ${rows || emptyRow('school_applications', 5, state.schoolApplicationStatus === 'pending'
+            ? { title: '검토할 학교 신청이 없습니다.', hint: '학교가 생각쑥쑥 홈에서 이용 신청을 보내면 여기에 나타납니다.' }
+            : { title: '이 상태의 학교 신청이 없습니다.', action: { label: '검토 대기 보기', value: 'apps-pending' } })}
         </tbody>
       </table>
     </div>
@@ -1272,7 +1323,9 @@ function renderGameReviewsTab(): string {
           <tr><th>게임</th><th>버전</th><th>상태</th><th>공개 범위</th><th>설치판 호환</th><th>제출 일시</th><th class="col-actions">작업</th></tr>
         </thead>
         <tbody>
-          ${rows || emptyRow('game_reviews', 7, '해당 상태의 게임 제출물이 없습니다.')}
+          ${rows || emptyRow('game_reviews', 7, state.gameReviewStatus === 'pending_review'
+            ? { title: '검토할 게임이 없습니다.', hint: '교사가 게임을 마켓에 내면 여기에 나타납니다.' }
+            : { title: '이 상태의 게임이 없습니다.', action: { label: '검토 대기 보기', value: 'games-pending' } })}
         </tbody>
       </table>
     </div>
@@ -1393,7 +1446,9 @@ function renderAuditTab(): string {
           </tr>
         </thead>
         <tbody>
-          ${rows.length > 0 ? rows : emptyRow('audit', 6, '감사 이력이 없습니다.')}
+          ${rows.length > 0 ? rows : emptyRow('audit', 6, state.auditActionFilter
+            ? { title: '이 동작의 기록이 없습니다.', action: { label: '모든 기록 보기', value: 'audit-all' } }
+            : { title: '아직 기록이 없습니다.', hint: '학교 등록, 초대 코드 발급 같은 관리 작업을 하면 여기에 남습니다.' })}
         </tbody>
       </table>
     </div>
@@ -1716,7 +1771,9 @@ function renderSchoolMembersModal(): string {
                   </tr>
                 </thead>
                 <tbody>
-                  ${members.length > 0 ? memberRows : `<tr><td colspan="5" class="empty-state">등록된 소속 교사가 없습니다.</td></tr>`}
+                  ${members.length > 0 ? memberRows : emptyCell(5, state.schoolMembersFilterState
+                    ? { title: '이 상태의 소속 교사가 없습니다.', action: { label: '전체 상태 보기', value: 'members-all' } }
+                    : { title: '아직 소속 교사가 없습니다.', hint: '교사는 초대 코드로 가입하거나, 아래 "기존 교사 계정 연결"로 이 학교에 연결됩니다.' })}
                 </tbody>
               </table>
             </div>
@@ -1834,6 +1891,8 @@ function attachDashboardEvents() {
       render();
     });
   }
+  attachEmptyActions();
+
   document.querySelectorAll('.btn-retry-list').forEach((btn) => {
     btn.addEventListener('click', async () => {
       state.errorMessage = null;

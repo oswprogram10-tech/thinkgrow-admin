@@ -455,9 +455,10 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
         const big = m.userData.big;
         x.font = `700 ${big.length > 3 ? 190 : 230}px ${SERIF}`;
         x.fillText(big, w / 2, h * 0.47);
-        x.font = `500 52px ${SERIF}`;
-        x.globalAlpha = 0.7;
-        x.fillText(m.userData.small, w / 2, h * 0.9);
+        // The small line under the title: large and dark enough to read on the patterned wall.
+        x.font = `600 72px ${SERIF}`;
+        x.globalAlpha = 0.86;
+        x.fillText(m.userData.small, w / 2, h * 0.88);
       });
       mat.emissiveMap = mat.map;
       mat.emissive.setHex(isDark() ? 0xffe6c0 : 0x000000);
@@ -474,7 +475,9 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(120,90,50,${Math.random() * 0.035})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
       x.strokeStyle = 'rgba(90,64,40,.25)'; x.lineWidth = 3; x.strokeRect(34, 34, w - 68, h - 68);
       x.textAlign = 'center';
-      x.fillStyle = P.muted; x.font = `600 44px ${SANS}`; x.fillText((b.room === 'school_applications' && counts.schoolApplicationsNote) || BOARD_NOTE[b.room] || '', w / 2, 138);
+      x.fillStyle = P.ink; x.globalAlpha = 0.78; x.font = `600 54px ${SANS}`;
+      x.fillText((b.room === 'school_applications' && counts.schoolApplicationsNote) || BOARD_NOTE[b.room] || '', w / 2, 140);
+      x.globalAlpha = 1;
       x.fillStyle = P.ink; x.font = `700 92px ${SERIF}`; x.fillText(ROOM_LABEL[b.room], w / 2, 250);
       x.fillStyle = count ? P.clay : P.muted; x.font = `700 300px ${SERIF}`; x.fillText(String(count), w / 2, 590);
       x.fillStyle = P.ink; x.font = `600 52px ${SANS}`; x.fillText(count ? '건 대기' : '대기 없음', w / 2, 680);
@@ -503,12 +506,13 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       x.fillStyle = hex(P.board); x.fillRect(0, 0, w, h);
       x.textAlign = 'center';
       const school = f.room === 'invites' ? counts.inviteSchool : '';
-      x.fillStyle = P.muted;
-      if (school) fitText(x, school, ' 사용 중', w / 2, 96, w - 60, 600, 40);
-      else fitText(x, f.label, '', w / 2, 96, w - 60, 600, 40);
+      x.fillStyle = P.ink; x.globalAlpha = 0.78;
+      if (school) fitText(x, school, ' 사용 중', w / 2, 92, w - 50, 600, 46);
+      else fitText(x, f.label, '', w / 2, 92, w - 50, 600, 46);
+      x.globalAlpha = 1;
       x.fillStyle = P.ink; x.font = `700 170px ${SERIF}`; x.fillText(String(count), w / 2 - 30, 280);
       x.font = `600 48px ${SANS}`; x.fillText(f.unit, w / 2 + 90, 280);
-      x.fillStyle = P.muted; x.font = `500 32px ${SANS}`; x.fillText('목록 보기 →', w / 2, 354);
+      x.fillStyle = P.ink; x.font = `600 42px ${SANS}`; x.fillText('목록 보기 →', w / 2, 362);
     });
     f.faceMat.needsUpdate = true;
   }
