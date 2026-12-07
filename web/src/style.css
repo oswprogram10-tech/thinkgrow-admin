@@ -219,6 +219,9 @@ button { font: inherit; color: inherit; }
 .btn-ghost-danger { color: var(--adm-danger); border-color: color-mix(in srgb, var(--adm-danger) 55%, transparent); }
 .btn-ghost-danger:hover:not(:disabled) { background: var(--adm-danger-soft); }
 .btn-icon { width: 44px; padding: 0; }
+/* 글자로 된 메뉴 단추("관리 ▾"): 화살표는 글자 오른쪽에 붙인다 */
+.btn-menu-text { gap: 4px; padding-right: 10px; }
+.btn-menu-text[aria-expanded="true"] svg { transform: rotate(180deg); }
 .btn-sm.btn-icon { width: 36px; padding: 0; }
 
 /* 더보기 메뉴(표나 종이 밖으로 나와도 잘리지 않게 고정 위치) */
@@ -1463,6 +1466,25 @@ body.room-3d #tab-content.wall-panel {
   /* 떠날 때는 바로 감춘다: 벽이 도는 동안 이전 방 내용이 비쳐 보이지 않게. 도착할 때만 서서히 나타난다 */
   transition: none;
 }
+/* 아래에 더 있음: 종이 아래 가장자리를 흐리게 하고 "아래로 더 보기"를 적는다(main.ts의 syncMoreBelow).
+   종이 안쪽 여백(22px, 좁은 화면 14px)만큼 내려 종이 끝에 붙인다. 누름은 아래 줄로 통과한다. */
+body.room-3d #tab-content.wall-panel.more-below:not([data-room="home"])::after {
+  content: "아래로 더 보기 ↓";
+  position: sticky;
+  bottom: var(--paper-pad-bottom, -22px);
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 64px;
+  margin: -64px calc(-1 * var(--paper-pad-x, 26px)) 0;
+  padding-bottom: 8px;
+  background: linear-gradient(to bottom, transparent, var(--adm-surface) 70%);
+  color: var(--adm-muted);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
 body.room-3d.room-arrived #tab-content.wall-panel {
   opacity: 1;
   visibility: visible;
@@ -1537,30 +1559,39 @@ body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board-count
 body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board:focus-visible { outline: 2px solid var(--adm-focus); outline-offset: 2px; }
 
 /* 양옆 벽 이동 버튼(넓은 화면만) */
+/* 벽 돌리기 버튼: 표가 없는 홈 벽에서만 보인다(방 안에서는 아래 방 줄이 같은 일을 하고,
+   표 옆에 떠 있으면 표의 버튼처럼 보였다). 돌아갈 벽 이름을 함께 적는다. */
 .room-step {
   position: fixed;
   top: 50%;
   z-index: 25;
   transform: translateY(-50%);
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
+  min-height: 48px;
+  padding: 0 16px 0 10px;
+  display: none;
+  align-items: center;
+  gap: 4px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--adm-glass);
   color: var(--adm-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
   backdrop-filter: blur(8px);
   box-shadow: var(--adm-shadow);
   cursor: pointer;
+}
+.room-step.next { padding: 0 10px 0 16px; }
+@media (min-width: 701px) {
+  body[data-room-arrived="home"] .room-step { display: inline-flex; }
 }
 .room-step:hover { background: var(--adm-surface-2); }
 .room-step.prev { left: 12px; }
 .room-step.next { right: 12px; }
 
 @media (max-width: 700px) {
-  .room-step { display: none; }
-  body.room-3d #tab-content.wall-panel { padding: 14px 12px; }
+  body.room-3d #tab-content.wall-panel { padding: 14px 12px; --paper-pad-bottom: -14px; --paper-pad-x: 12px; }
   body.room-3d #tab-content.wall-panel[data-room="home"] {
     left: 16px;
     right: 16px;

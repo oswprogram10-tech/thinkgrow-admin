@@ -13,17 +13,26 @@ const esc = (value: string): string => String(value)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
+const CHEVRON_DOWN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
 // Pure: builds the "more" button and its (hidden) menu. Every dynamic value is escaped.
-export function rowMenu(label: string, items: RowMenuItem[]): string {
+// With `text`, the button shows that word and a down arrow instead of "⋯", for rows whose menu
+// holds main tasks people must be able to find (e.g. a school's "관리").
+export function rowMenu(label: string, items: RowMenuItem[], text?: string): string {
   if (items.length === 0) return '';
   const list = items.map((item) => {
     const attrs = Object.entries(item.attrs || {})
       .map(([k, v]) => ` ${esc(k)}="${esc(v)}"`).join('');
     return `<button type="button" role="menuitem" class="${esc(item.className)}"${attrs}>${esc(item.label)}</button>`;
   }).join('');
+  const menu = `<div class="menu" role="menu" hidden>${list}</div>`;
+  if (text) {
+    return `<button class="btn btn-secondary btn-sm btn-menu-text" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)} ${esc(text)}" data-menu>`
+      + `${esc(text)}${CHEVRON_DOWN}</button>${menu}`;
+  }
   return `<button class="btn btn-secondary btn-sm btn-icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)} 더보기" data-menu>`
     + '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>'
-    + `</button><div class="menu" role="menu" hidden>${list}</div>`;
+    + `</button>${menu}`;
 }
 
 // Height of the bottom room strip the menu must not hide behind, when it

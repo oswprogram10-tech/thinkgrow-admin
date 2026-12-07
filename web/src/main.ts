@@ -504,6 +504,32 @@ function render() {
   }
   attachNoticeDialogEvents();
   syncStickyOffsets();
+  syncMoreBelow();
+}
+
+// 3D paper: while more of the list is below, its bottom edge fades out with a small "아래로 더 보기"
+// (style.css), so the row cut by the edge reads as "there is more" and not as a broken layout.
+let moreBelowObserver: ResizeObserver | null = null;
+function syncMoreBelow() {
+  moreBelowObserver?.disconnect();
+  moreBelowObserver = null;
+  const panel = document.getElementById('tab-content');
+  if (!panel) return;
+  const update = () => {
+    const more = document.body.classList.contains('room-3d')
+      && panel.scrollHeight - panel.scrollTop - panel.clientHeight > 4;
+    panel.classList.toggle('more-below', more);
+  };
+  if (!panel.dataset.moreBelow) {
+    panel.dataset.moreBelow = '1';
+    panel.addEventListener('scroll', update, { passive: true });
+  }
+  update();
+  if (typeof ResizeObserver !== 'undefined') {
+    moreBelowObserver = new ResizeObserver(update);
+    moreBelowObserver.observe(panel);
+    for (const child of Array.from(panel.children)) moreBelowObserver.observe(child);
+  }
 }
 
 // The filter row and the table's header row stay at the top of the paper while a long list
@@ -997,7 +1023,7 @@ function renderSchoolsTab(): string {
               { label: '소속 교사', className: 'btn-school-members', attrs: { 'data-id': school.school_id } },
               ...(state.admin?.permissions.includes('schools.write')
                 ? [{ label: '학교 관리자', className: 'btn-school-admins', attrs: { 'data-id': school.school_id } }] : []),
-            ])}
+            ], '관리')}
           </div>
         </td>
       </tr>

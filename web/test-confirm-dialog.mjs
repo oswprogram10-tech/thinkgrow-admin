@@ -67,6 +67,13 @@ try {
   assert(html.includes('role="menu" hidden'));
   assert(html.includes('<button type="button" role="menuitem" class="btn-edit-school" data-id="school-1">정보 수정</button>'));
 
+  // a row menu can carry a visible word instead of "⋯"; its name keeps that word
+  const named = rowMenu('합성<초>', [{ label: '정보 수정', className: 'btn-edit-school' }], '관리');
+  assert(named.includes('aria-label="합성&lt;초&gt; 관리"'));
+  assert(named.includes('btn-menu-text'));
+  assert(named.includes('>관리<svg'));
+  assert(!named.includes('<circle'));
+
   // row menu follows its row while the list scrolls; it closes only once the
   // "more" button is out of every clipping box (paper, table, window).
   const win = { top: 0, left: 0, bottom: 710, right: 1280 };
