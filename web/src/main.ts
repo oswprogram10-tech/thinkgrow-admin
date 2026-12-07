@@ -1530,27 +1530,28 @@ function renderModalContent(): string {
   return '';
 }
 
+// Membership states in plain words (the stored values are English codes).
+function memberStateBadge(value: string): string {
+  if (value === 'active') return `<span class="badge badge-active">정상 소속</span>`;
+  if (value === 'suspended') return `<span class="badge badge-closed">소속 중지</span>`;
+  return `<span class="badge badge-archived">미배정</span>`;
+}
+
 function renderSchoolMembersModal(): string {
   const school = state.selectedMemberSchool!;
   const members = state.schoolMembers;
   const preview = state.previewMembershipLinkData;
+  const previewUntil = preview
+    ? new Date(preview.expires_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+    : '';
 
   const memberRows = members.map((m) => {
-    let stateBadge = `<span class="badge badge-active">정상 소속</span>`;
-    if (m.state === 'suspended') {
-      stateBadge = `<span class="badge badge-closed">소속 중지</span>`;
-    } else if (m.state === 'legacy_unassigned') {
-      stateBadge = `<span class="badge badge-archived">미배정</span>`;
-    }
-
     return `
       <tr>
-        <td><code>${escapeHtml(m.teacher_id)}</code></td>
-        <td><strong>${escapeHtml(m.display_name || '-')}</strong></td>
-        <td>${escapeHtml(m.masked_email || '-')}</td>
-        <td>${stateBadge}</td>
-        <td><small>${escapeHtml(m.joined_at ? m.joined_at.slice(0, 10) : '-')}</small></td>
-        <td><small>rev ${m.revision}</small></td>
+        <td><strong class="nowrap">${escapeHtml(m.display_name || '-')}</strong><br /><small class="mono id-text">${escapeHtml(m.teacher_id)}</small></td>
+        <td data-label="이메일">${escapeHtml(m.masked_email || '-')}</td>
+        <td data-label="상태" class="nowrap">${memberStateBadge(m.state)}</td>
+        <td data-label="소속일" class="nowrap"><small>${escapeHtml(m.joined_at ? m.joined_at.slice(0, 10) : '-')}</small></td>
         <td>${m.state === 'active' ? rowMenu(`${m.display_name || m.teacher_id} 소속`, [
           { label: '교사 앱에 다시 반영', className: 'btn-resync-member', attrs: { 'data-teacher-id': m.teacher_id } },
         ]) : ''}</td>
@@ -1572,7 +1573,7 @@ function renderSchoolMembersModal(): string {
       <div class="modal-dialog wide" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-header">
           <div>
-            <h3 id="modal-title">[${escapeHtml(school.name)}] 소속 교사 명부 및 기존 계정 연결</h3>
+            <h3 id="modal-title">${escapeHtml(school.name)} 소속 교사</h3>
             <small class="muted-small mono">학교 ID: ${escapeHtml(school.school_id)}</small>
           </div>
           <button class="modal-close" id="modal-close-btn">&times;</button>
@@ -1584,13 +1585,13 @@ function renderSchoolMembersModal(): string {
           <!-- Section 1: Member Directory -->
           <div>
             <div class="row-between">
-              <h4>소속 교사 명부 (schoolMemberships)</h4>
+              <h4>소속 교사 명부</h4>
               <div class="row-gap">
-                <select id="member-state-filter" class="select-input compact">
+                <select id="member-state-filter" class="select-input compact" aria-label="소속 상태">
                   <option value="" ${state.schoolMembersFilterState === '' ? 'selected' : ''}>전체 상태</option>
-                  <option value="active" ${state.schoolMembersFilterState === 'active' ? 'selected' : ''}>정상 소속 (active)</option>
-                  <option value="suspended" ${state.schoolMembersFilterState === 'suspended' ? 'selected' : ''}>중지 (suspended)</option>
-                  <option value="legacy_unassigned" ${state.schoolMembersFilterState === 'legacy_unassigned' ? 'selected' : ''}>미배정 (legacy_unassigned)</option>
+                  <option value="active" ${state.schoolMembersFilterState === 'active' ? 'selected' : ''}>정상 소속</option>
+                  <option value="suspended" ${state.schoolMembersFilterState === 'suspended' ? 'selected' : ''}>소속 중지</option>
+                  <option value="legacy_unassigned" ${state.schoolMembersFilterState === 'legacy_unassigned' ? 'selected' : ''}>미배정</option>
                 </select>
                 <button class="btn btn-secondary btn-sm" id="btn-refresh-members">새로고침</button>
               </div>
@@ -1600,17 +1601,15 @@ function renderSchoolMembersModal(): string {
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>교사 식별자(ID)</th>
-                    <th>교사명</th>
+                    <th>교사 / 식별자</th>
                     <th>이메일</th>
                     <th>상태</th>
                     <th>소속일</th>
-                    <th>버전</th>
                     <th aria-label="작업"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${members.length > 0 ? memberRows : `<tr><td colspan="7" class="empty-state">등록된 소속 교사가 없습니다.</td></tr>`}
+                  ${members.length > 0 ? memberRows : `<tr><td colspan="5" class="empty-state">등록된 소속 교사가 없습니다.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -1624,10 +1623,10 @@ function renderSchoolMembersModal(): string {
 
           <!-- Section 2: Link Existing Teacher (Stage 4) -->
           <div class="detail-box framed">
-            <h4>기존 교사 계정 소속 연결 (4단계 호환)</h4>
+            <h4>기존 교사 계정 연결</h4>
             <p>
-              기존 교사는 재가입이나 비밀번호 재설정 없이 본인 확인된 식별자(Teacher ID)로 본 학교에 연결할 수 있습니다.
-              연결 후 생성되는 새 학급에는 본 학교 ID가 자동으로 연동되며, 기존 학급·학생·답안 데이터는 안전하게 보존됩니다.
+              이미 교사 앱을 쓰던 교사를 다시 가입시키지 않고 이 학교에 연결합니다. 교사 식별자를 넣고 미리보기로 확인한 뒤 확정하세요.
+              기존 학급·학생·답안 자료는 그대로 남고, 연결 뒤 새로 만드는 학급에는 이 학교가 붙습니다.
             </p>
 
             <div class="row-gap spaced">
@@ -1635,7 +1634,8 @@ function renderSchoolMembersModal(): string {
                 type="text"
                 id="link-teacher-id-input"
                 class="search-input grow"
-                placeholder="연결할 교사 식별자 입력 (예: teacher_legacy_001)"
+                aria-label="연결할 교사 식별자"
+                placeholder="교사 식별자 (예: teacher_legacy_001)"
                 value="${escapeHtml(state.membershipLinkTeacherIdInput)}"
               />
               <button class="btn btn-primary btn-sm" id="btn-preview-membership-link" ${state.isMembershipPreviewLoading ? 'disabled' : ''}>
@@ -1646,19 +1646,18 @@ function renderSchoolMembersModal(): string {
             ${preview ? `
               <div class="preview-box">
                 <div class="preview-head">
-                  <strong>미리보기 검증 완료</strong>
-                  <small>만료 예정: ${escapeHtml(preview.expires_at.slice(11, 19))} (15분 유효)</small>
+                  <strong>연결 전 확인</strong>
+                  <small>${escapeHtml(previewUntil)}까지 확정할 수 있습니다 (15분)</small>
                 </div>
                 <div class="preview-grid">
-                  <div>대상 교사: <strong>${escapeHtml(preview.teacher_name)}</strong> (<code>${escapeHtml(preview.teacher_id)}</code>)</div>
-                  <div>마스킹 이메일: <code>${escapeHtml(preview.masked_email)}</code></div>
-                  <div>현재 소속 상태: <span class="badge ${preview.current_state === 'active' ? 'badge-active' : 'badge-archived'}">${escapeHtml(preview.current_state)}</span></div>
-                  <div>변경 목표 상태: <span class="badge badge-active">active (정상 소속)</span></div>
-                  <div>연결 학교: <strong>${escapeHtml(preview.school_name)}</strong> (<code>${escapeHtml(preview.school_id)}</code>)</div>
-                  <div>예상 소속 버전: <code>rev ${preview.expected_revision + 1}</code></div>
+                  <div>교사: <strong>${escapeHtml(preview.teacher_name)}</strong> <small class="mono">${escapeHtml(preview.teacher_id)}</small></div>
+                  <div>이메일: ${escapeHtml(preview.masked_email)}</div>
+                  <div>지금 상태: ${memberStateBadge(preview.current_state)}</div>
+                  <div>연결 뒤 상태: ${memberStateBadge('active')}</div>
+                  <div>연결할 학교: <strong>${escapeHtml(preview.school_name)}</strong></div>
                 </div>
                 <div class="info-note">
-                  ℹ️ 확정 시 <code>schoolMemberships</code> 컬렉션에 공인 소속 문서가 즉시 활성화되며 감사 로그에 기록됩니다. 교사 계정의 비밀번호와 기존 학급 자료는 일체 변경되지 않습니다.
+                  확정하면 이 교사가 바로 이 학교 소속이 되고 감사 이력에 남습니다. 교사 계정의 비밀번호와 기존 학급 자료는 바뀌지 않습니다.
                 </div>
                 <div class="row-end">
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-preview">미리보기 취소</button>
@@ -2095,6 +2094,10 @@ function attachDashboardEvents() {
       } finally {
         state.isMembershipPreviewLoading = false;
         render();
+        // The dialog is redrawn at its top: bring the preview and its confirm button into view.
+        if (state.previewMembershipLinkData) {
+          document.querySelector('.modal-dialog .preview-box')?.scrollIntoView({ block: 'nearest' });
+        }
       }
     });
   }
@@ -2214,6 +2217,13 @@ function attachDashboardEvents() {
       const region = (document.getElementById('edit-school-region') as HTMLInputElement).value.trim();
       const code = (document.getElementById('edit-school-code') as HTMLInputElement).value.trim();
       const status = (document.getElementById('edit-school-status') as HTMLSelectElement).value;
+      if (status === 'archived' && s.status !== 'archived' && !await appConfirm({
+        eyebrow: '보관',
+        danger: true,
+        title: `${name || s.name}을(를) 보관할까요?`,
+        text: '보관한 학교는 새 교사 가입과 초대 코드 발급이 막힙니다. 학교 자료와 연결 기록은 그대로 남고, 나중에 상태를 바꿔 되살릴 수 있습니다.',
+        okLabel: '보관하기',
+      })) return;
 
       try {
         await updateSchool(s.school_id, {
@@ -2309,7 +2319,14 @@ function attachDashboardEvents() {
       const id = (e.currentTarget as HTMLElement).dataset.id;
       const app = state.schoolApplications.find((row) => row.application_id === id);
       if (!app) return;
-      (e.currentTarget as HTMLButtonElement).disabled = true;
+      const button = e.currentTarget as HTMLButtonElement;
+      if (!await appConfirm({
+        eyebrow: '승인',
+        title: `${app.school_name} 신청을 승인할까요?`,
+        text: `학교가 새로 등록되고, 신청자 ${app.applicant_name} (${app.applicant_email})이(가) 이 학교의 관리자로 지정되어 비밀번호 설정 메일을 받습니다.`,
+        okLabel: '승인하기',
+      })) return;
+      button.disabled = true;
       try {
         const result = await approveSchoolApplication(app.application_id, app.revision);
         const url = result.school_admin?.setup_url || '';
@@ -2395,7 +2412,18 @@ function attachDashboardEvents() {
       render();
     }
   };
-  document.getElementById('btn-game-approve')?.addEventListener('click', () => decideGame('approve'));
+  document.getElementById('btn-game-approve')?.addEventListener('click', async () => {
+    const game: GameSubmission = state.modalData;
+    if (!game || !await appConfirm({
+      eyebrow: '승인',
+      title: `'${game.title}' 게임을 승인할까요?`,
+      text: game.visibility === 'public'
+        ? '"마켓 공개"로 제출된 게임이라 승인하면 바로 마켓플레이스에 게시됩니다.'
+        : '"비공개"로 제출된 게임이라 승인해도 마켓플레이스에는 게시되지 않습니다.',
+      okLabel: '승인하기',
+    })) return;
+    await decideGame('approve');
+  });
   document.getElementById('btn-game-reject')?.addEventListener('click', () => decideGame('reject', 'game-reject-reason'));
   document.getElementById('btn-game-revoke')?.addEventListener('click', () => decideGame('revoke', 'game-revoke-reason'));
 

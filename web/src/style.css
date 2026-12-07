@@ -809,6 +809,9 @@ body:not(.room-3d) .navbar {
 }
 
 .col-revision { display: none; }
+.nowrap { white-space: nowrap; }
+/* 긴 식별자는 필요할 때만 줄을 바꾼다(글자마다 쪼개지 않게) */
+.mono.id-text { word-break: normal; overflow-wrap: anywhere; }
 
 .actions {
   display: flex;
@@ -1068,15 +1071,15 @@ textarea.setup-url {
   align-items: center;
   gap: 8px;
 }
-.preview-head { margin-bottom: 8px; }
+.preview-head { margin-bottom: 8px; flex-wrap: wrap; }
 .row-between { margin-bottom: 10px; flex-wrap: wrap; }
 .row-between.tight { margin: 6px 0 0; }
 .row-end { display: flex; justify-content: flex-end; gap: 8px; }
 .row-gap { display: flex; gap: 8px; align-items: center; }
-.row-gap.spaced { margin-bottom: 12px; }
-.row-gap .grow { flex: 1; }
+.row-gap.spaced { margin-bottom: 12px; flex-wrap: wrap; }
+.row-gap .grow { flex: 1 1 220px; min-width: 0; }
 
-.preview-head strong { color: var(--adm-accent-text); font-size: 15px; }
+.preview-head strong { color: var(--adm-accent-text); font-size: 15px; white-space: nowrap; }
 .preview-head small,
 .muted-small { color: var(--adm-muted); font-size: 12px; }
 
@@ -1246,6 +1249,41 @@ textarea.setup-url {
   .wall-panel .data-table .col-revision { display: none; }
 }
 
+/* 대화상자 안 표(소속 교사 명부 등)도 좁으면 같은 카드 모양으로 */
+.modal-body .scroll-table {
+  container-type: inline-size;
+  container-name: list;
+}
+@container list (max-width: 600px) {
+  .scroll-table .data-table,
+  .scroll-table .data-table tbody,
+  .scroll-table .data-table tr,
+  .scroll-table .data-table td { display: block; }
+  .scroll-table .data-table thead { display: none; }
+  .scroll-table .data-table { padding: 8px 8px 0; }
+  .scroll-table .data-table tr {
+    background: var(--adm-surface-2);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+  }
+  .scroll-table .data-table tbody tr:hover td { background: transparent; }
+  .scroll-table .data-table td {
+    border: 0;
+    padding: 3px 0;
+    overflow-wrap: anywhere;
+  }
+  .scroll-table .data-table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 72px;
+    font-size: 12px;
+    color: var(--adm-muted);
+  }
+  .scroll-table .actions { justify-content: flex-start; padding-top: 8px; }
+  .scroll-table .data-table .col-revision { display: none; }
+}
+
 /* ── 좁은 화면 ── */
 @media (max-width: 700px) {
   .navbar { padding: 10px 16px; }
@@ -1272,6 +1310,8 @@ textarea.setup-url {
   .confirm-foot { padding: 16px 20px 20px; }
 
   .preview-grid { grid-template-columns: 1fr; }
+  /* 휴대폰: 대화상자 안 목록은 따로 스크롤하지 않고 대화상자와 함께 스크롤 */
+  .modal-body .scroll-table { max-height: none; }
 }
 
 /* ── 3D 관리실 (body.room-3d) ──────────────────────────────────────────
