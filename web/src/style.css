@@ -1322,7 +1322,8 @@ body.room-3d #tab-content.wall-panel {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity .28s ease, visibility 0s linear .28s;
+  /* 떠날 때는 바로 감춘다: 벽이 도는 동안 이전 방 내용이 비쳐 보이지 않게. 도착할 때만 서서히 나타난다 */
+  transition: none;
 }
 body.room-3d.room-arrived #tab-content.wall-panel {
   opacity: 1;

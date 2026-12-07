@@ -96,6 +96,9 @@ interface AppState {
   schoolApplicationSetup: { school: string; url: string; emailed: boolean } | null;
   gameReviewStatus: string;
   gameReviewsLoaded: boolean;
+  auditLoaded: boolean;
+  // The room whose list is being fetched for the first time (shown as "loading" in the table).
+  loadingTab: AppState['activeTab'] | null;
 
   // Audit state
   auditEvents: AuditEvent[];
@@ -155,6 +158,8 @@ const state: AppState = {
   schoolApplicationSetup: null,
   gameReviewStatus: 'pending_review',
   gameReviewsLoaded: false,
+  auditLoaded: false,
+  loadingTab: null,
 
   auditEvents: [],
   auditActionFilter: '',
@@ -257,7 +262,10 @@ async function refreshData() {
     state.schools = schoolRes.schools;
     state.joinRequests = reqRes.requests;
     state.pendingRequestsCount = reqRes.pending_count;
-    if (audRes) state.auditEvents = audRes.events;
+    if (audRes) {
+      state.auditEvents = audRes.events;
+      state.auditLoaded = true;
+    }
     if (homeApps) state.pendingSchoolApplicationsCount = homeApps.applications.length;
     if (homeGames) state.pendingGameReviewsCount = homeGames.submissions.length;
     if (state.activeTab === 'school_applications' && canReadSchools()) {
@@ -298,21 +306,38 @@ function userIsEditing(): boolean {
   return !!appContainer.querySelector('.modal-backdrop, dialog[open]');
 }
 
-// Switch views at once with the data already on screen, then refresh.
+// Lists fetched only on their own room. Until the first answer the room shows "loading", not "empty".
+function listLoaded(tab: AppState['activeTab']): boolean {
+  if (tab === 'audit') return state.auditLoaded;
+  if (tab === 'game_reviews') return state.gameReviewsLoaded;
+  if (tab === 'school_applications') return state.schoolApplicationsLoaded;
+  return true;
+}
+
+// The table row shown when a list has no rows: loading, failed to load, or really empty.
+function emptyRow(tab: AppState['activeTab'], colspan: number, emptyText: string): string {
+  if (state.loadingTab === tab) {
+    return `<tr><td colspan="${colspan}" class="empty-state is-loading" role="status">목록을 불러오는 중입니다…</td></tr>`;
+  }
+  if (!listLoaded(tab)) {
+    const button = tab === 'audit' ? '조회' : '불러오기';
+    return `<tr><td colspan="${colspan}" class="empty-state">목록을 불러오지 못했습니다. 위의 "${button}" 버튼을 눌러 다시 시도해 주세요.</td></tr>`;
+  }
+  return `<tr><td colspan="${colspan}" class="empty-state">${emptyText}</td></tr>`;
+}
+
+// Switch views at once: the new room is drawn right away (with "loading" in a list that was never
+// fetched), then the data is refreshed and the room drawn again.
 async function showTab(tab: AppState['activeTab']) {
   state.activeTab = tab;
   state.errorMessage = null;
+  const firstVisit = !listLoaded(tab);
+  if (firstVisit) state.loadingTab = tab;
   stageGo(tab);
-  // The audit list is only fetched on its own tab; with nothing loaded yet an
-  // instant render would show a misleading empty list, so wait for it.
-  if ((tab === 'audit' && state.auditEvents.length === 0) || (tab === 'game_reviews' && !state.gameReviewsLoaded) || (tab === 'school_applications' && !state.schoolApplicationsLoaded)) {
-    await refreshData();
-    render();
-    return;
-  }
   render();
   await refreshData();
-  if (state.activeTab === tab && (!userIsEditing() || state.errorMessage)) render();
+  if (state.loadingTab === tab) state.loadingTab = null;
+  if (state.activeTab === tab && (firstVisit || !userIsEditing() || state.errorMessage)) render();
 }
 
 let busyTimer: number | undefined;
@@ -1038,7 +1063,7 @@ function renderSchoolApplicationsTab(): string {
           <tr><th>학교</th><th>신청자(학교 관리자)</th><th>상태</th><th>신청 일시</th><th>처리</th></tr>
         </thead>
         <tbody>
-          ${rows || `<tr><td colspan="5" class="empty-state">해당 상태의 학교 신청이 없습니다.</td></tr>`}
+          ${rows || emptyRow('school_applications', 5, '해당 상태의 학교 신청이 없습니다.')}
         </tbody>
       </table>
     </div>
@@ -1114,7 +1139,7 @@ function renderGameReviewsTab(): string {
           <tr><th>게임</th><th>버전</th><th>상태</th><th>공개 범위</th><th>설치판 호환</th><th>제출 일시</th><th>검토</th></tr>
         </thead>
         <tbody>
-          ${rows || `<tr><td colspan="7" class="empty-state">해당 상태의 게임 제출물이 없습니다.</td></tr>`}
+          ${rows || emptyRow('game_reviews', 7, '해당 상태의 게임 제출물이 없습니다.')}
         </tbody>
       </table>
     </div>
@@ -1228,7 +1253,7 @@ function renderAuditTab(): string {
           </tr>
         </thead>
         <tbody>
-          ${rows.length > 0 ? rows : `<tr><td colspan="6" class="empty-state">감사 이력이 없습니다.</td></tr>`}
+          ${rows.length > 0 ? rows : emptyRow('audit', 6, '감사 이력이 없습니다.')}
         </tbody>
       </table>
     </div>
