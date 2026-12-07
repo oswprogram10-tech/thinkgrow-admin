@@ -550,8 +550,11 @@ function syncStickyOffsets() {
     const top = document.body.classList.contains('room-3d')
       ? -parseFloat(getComputedStyle(panel).paddingTop || '0')
       : (nav?.offsetHeight ?? 0);
+    // Only a one-line filter row stays put; a stacked one (phone) would cover half the paper.
+    const compact = !!bar && bar.offsetHeight <= 80;
+    panel.classList.toggle('sticky-bar', compact);
     panel.style.setProperty('--sticky-top', `${top}px`);
-    panel.style.setProperty('--action-bar-h', `${bar ? bar.offsetHeight : 0}px`);
+    panel.style.setProperty('--action-bar-h', `${compact && bar ? bar.offsetHeight : 0}px`);
   };
   update();
   if (typeof ResizeObserver !== 'undefined') {

@@ -886,8 +886,9 @@ body:not(.room-3d) .navbar {
 }
 
 /* 찾기·거르기 줄: 긴 목록을 내려도 종이 위쪽에 남는다(3D는 종이 맨 위, 2D는 머리글 바로 아래).
-   --sticky-top, --action-bar-h는 main.ts의 syncStickyOffsets가 잰다. */
-#tab-content > .action-bar {
+   한 줄일 때만 붙인다: 휴대폰에서 세 줄(찾기칸·선택 상자·버튼)로 쌓이면 종이 절반을 가리므로
+   그때는 목록과 함께 올라간다. --sticky-top, --action-bar-h, .sticky-bar는 main.ts의 syncStickyOffsets가 정한다. */
+#tab-content.sticky-bar > .action-bar {
   position: sticky;
   top: var(--sticky-top, 0px);
   z-index: 4;
@@ -1196,7 +1197,8 @@ textarea.setup-url {
 }
 
 .modal-body .scroll-table {
-  max-height: 220px;
+  /* 화면이 크면 명부를 더 길게 보여 준다(노트북 약 6줄, 큰 화면 약 8줄) */
+  max-height: clamp(220px, 40vh, 420px);
   overflow-y: auto;
   border: 1px solid var(--adm-line);
   border-radius: var(--adm-radius-sm);
@@ -1616,7 +1618,7 @@ body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board:focus
     overflow: visible;
   }
   .tab-btn { justify-content: center; gap: 3px; min-width: 0; padding: 0 4px; font-size: 13px; }
-  .tab-btn .count { min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
+  .tab-btn .count { min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; line-height: 20px; }
   /* 줄 높이 약 100px + 아래 8px + 여유 */
   .dashboard-main { padding-bottom: 136px; }
   body.room-3d #tab-content.wall-panel:not([data-room="home"]) {
