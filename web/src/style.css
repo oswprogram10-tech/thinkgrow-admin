@@ -1367,6 +1367,13 @@ textarea.setup-url {
 
 body.room-3d { overflow: hidden; }
 body.room-3d .dashboard-main { max-width: none; padding: 0; }
+/* 결과 알림 줄: 문장 + 오른쪽에 닫기(와 다시 불러오기) */
+.notice-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.notice-bar .notice-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.alert .btn-copy-text { margin-top: 8px; }
+.field-error, .modal-body .field-error { color: var(--adm-danger); font-size: 13px; margin: 4px 0 0; }
+.form-group input[aria-invalid="true"] { border-color: var(--adm-danger); }
+
 body.room-3d .dashboard-main > .alert {
   position: fixed;
   top: 76px;

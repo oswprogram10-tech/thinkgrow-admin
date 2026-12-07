@@ -70,6 +70,8 @@ interface AppState {
   // Email typed in a failed login, so the redrawn form keeps it. Cleared on success.
   loginEmail: string;
   infoMessage: string | null;
+  // A list that could not be refreshed (shown with a retry button; the old rows stay below).
+  loadError: string | null;
   errorMessage: string | null;
   reauthMessage: string | null;
 
@@ -138,6 +140,7 @@ const state: AppState = {
   loginError: null,
   loginEmail: '',
   infoMessage: null,
+  loadError: null,
   errorMessage: null,
   reauthMessage: null,
 
@@ -336,9 +339,10 @@ async function refreshData(mode: 'full' | 'switch' = 'full') {
       const now = Date.now();
       fetched.forEach((key) => listFetchedAt.set(key, now));
     }
+    state.loadError = null;
   } catch (err: any) {
     console.error('Data refresh error:', err);
-    state.errorMessage = err.message || '데이터를 불러오는 중 오류가 발생했습니다.';
+    state.loadError = `${err.message || '목록을 불러오지 못했습니다.'} 지금 보이는 목록은 예전 내용일 수 있습니다.`;
   }
 }
 
@@ -365,8 +369,7 @@ function emptyRow(tab: AppState['activeTab'], colspan: number, emptyText: string
     return `<tr><td colspan="${colspan}" class="empty-state is-loading" role="status">목록을 불러오는 중입니다…</td></tr>`;
   }
   if (!listLoaded(tab)) {
-    const button = tab === 'audit' ? '조회' : '불러오기';
-    return `<tr><td colspan="${colspan}" class="empty-state">목록을 불러오지 못했습니다. 위의 "${button}" 버튼을 눌러 다시 시도해 주세요.</td></tr>`;
+    return `<tr><td colspan="${colspan}" class="empty-state">목록을 불러오지 못했습니다. <button type="button" class="btn btn-secondary btn-sm btn-retry-list">다시 불러오기</button></td></tr>`;
   }
   return `<tr><td colspan="${colspan}" class="empty-state">${emptyText}</td></tr>`;
 }
@@ -377,6 +380,7 @@ function emptyRow(tab: AppState['activeTab'], colspan: number, emptyText: string
 async function showTab(tab: AppState['activeTab']) {
   state.activeTab = tab;
   state.errorMessage = null;
+  state.loadError = null;
   const firstVisit = !listLoaded(tab);
   if (firstVisit) state.loadingTab = tab;
   stageGo(tab);
@@ -384,7 +388,7 @@ async function showTab(tab: AppState['activeTab']) {
   if (!firstVisit && roomDataIsFresh(tab)) return;
   await refreshData('switch');
   if (state.loadingTab === tab) state.loadingTab = null;
-  if (state.activeTab === tab && (firstVisit || !userIsEditing() || state.errorMessage)) render();
+  if (state.activeTab === tab && (firstVisit || !userIsEditing() || state.loadError)) render();
 }
 
 let busyTimer: number | undefined;
@@ -452,8 +456,25 @@ function render() {
   attachNoticeDialogEvents();
 }
 
+// Results of what the operator just did, always in the same place and shape: a strip at the top of
+// the area they are working in (the room's paper, or the open dialog). Green = done, red = not done.
+// Only "log in again" keeps its own window, because nothing else can be done until then.
+function noticeBarHtml(): string {
+  const error = state.errorMessage || state.loadError;
+  if (error) {
+    const retry = !state.errorMessage && state.loadError
+      ? '<button type="button" class="btn btn-secondary btn-sm btn-retry-list">다시 불러오기</button>' : '';
+    return `<div class="alert alert-danger notice-bar" role="alert"><span>${escapeHtml(error)}</span><span class="notice-actions">${retry}<button type="button" class="btn btn-secondary btn-sm btn-clear-notice">닫기</button></span></div>`;
+  }
+  if (state.infoMessage) {
+    return `<div class="alert alert-info notice-bar" role="status"><span>${escapeHtml(state.infoMessage)}</span><span class="notice-actions"><button type="button" class="btn btn-secondary btn-sm btn-clear-notice">닫기</button></span></div>`;
+  }
+  return '';
+}
+
 function renderNoticeDialog(): string {
-  const message = state.reauthMessage || state.errorMessage;
+  // Before login the error has no room to sit in, so it keeps the window.
+  const message = state.reauthMessage || (state.admin ? null : state.errorMessage);
   if (!message) return '';
   const isReauth = !!state.reauthMessage;
   return `
@@ -618,12 +639,10 @@ function renderDashboard() {
 
   const safeEmail = escapeHtml(state.admin.email);
 
-  const alertHtml = state.infoMessage
-    ? `<div class="alert alert-info">
-        ${escapeHtml(state.infoMessage)}
-        <button class="btn btn-sm btn-secondary" id="clear-info-btn">닫기</button>
-      </div>`
-    : '';
+  // On the home wall there is no paper: the strip floats under the top bar there.
+  const notice = noticeBarHtml();
+  const floatingNotice = state.activeTab === 'home' && !state.activeModal ? notice : '';
+  const paperNotice = state.activeTab !== 'home' && !state.activeModal ? notice : '';
 
   const tabsHtml = tabDefinitions().filter((tab) => tab.show).map((tab) => {
     const active = state.activeTab === tab.id;
@@ -650,8 +669,9 @@ function renderDashboard() {
     </header>
 
     <main class="dashboard-main">
-      ${alertHtml}
+      ${floatingNotice}
       <div id="tab-content" class="wall-panel" role="tabpanel" data-room="${state.activeTab}">
+        ${paperNotice}
         ${renderTabContent()}
       </div>
     </main>
@@ -664,6 +684,9 @@ function renderDashboard() {
     ${renderNoticeDialog()}
   `;
 
+  if (state.activeModal && notice) {
+    document.querySelector('.modal-dialog .modal-body')?.insertAdjacentHTML('afterbegin', notice);
+  }
   attachDashboardEvents();
   bindThemeToggle();
   attachTabNavEvents();
@@ -774,6 +797,56 @@ function boardHtml(opts: BoardOptions): string {
       <span class="board-unit">${clear ? '대기 없음' : escapeHtml(opts.unit)}</span>
       <span class="board-go">${escapeHtml(opts.go)} →</span>
     </button>`;
+}
+
+// The school-admin list of the dialog. A failed load is not "no admins": the dialog says it failed.
+async function loadSchoolAdmins(data: { school: School; admins: SchoolAdmin[]; hasMore: boolean; loading: boolean; error: string; listFailed?: boolean }) {
+  try {
+    const result = await fetchSchoolAdmins(data.school.school_id);
+    data.admins = result.admins; data.hasMore = result.has_more; data.listFailed = false;
+  } catch (err: any) {
+    data.error = err.message || '학교 관리자 목록을 불러오지 못했습니다.';
+    data.listFailed = true;
+  } finally {
+    data.loading = false;
+    if (state.modalData === data) render();
+  }
+}
+
+// A message under one input (e.g. a missing reason), read out by screen readers, without a window.
+function showFieldError(inputId: string, message: string) {
+  const input = document.getElementById(inputId) as HTMLInputElement | null;
+  if (!input) return;
+  const errorId = `${inputId}-error`;
+  let note = document.getElementById(errorId);
+  if (!note) {
+    note = document.createElement('p');
+    note.id = errorId;
+    note.className = 'field-error';
+    note.setAttribute('role', 'alert');
+    input.insertAdjacentElement('afterend', note);
+  }
+  note.textContent = message;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', errorId);
+  input.focus();
+  input.addEventListener('input', () => {
+    note?.remove();
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  }, { once: true });
+}
+
+// A filter box applies as soon as it changes (no separate apply button). The list is drawn
+// again, so focus goes back to the same box for keyboard users.
+function onFilterChange(id: string, apply: (value: string) => void) {
+  const box = document.getElementById(id) as HTMLSelectElement | null;
+  box?.addEventListener('change', async () => {
+    apply(box.value);
+    await refreshData();
+    render();
+    document.getElementById(id)?.focus();
+  });
 }
 
 // "12월 7일 월요일 · 한낮": the word follows the light/dark screen, so it is redrawn on a theme switch.
@@ -1031,7 +1104,6 @@ function renderJoinRequestsTab(): string {
           <option value="revoked" ${state.requestStatusFilter === 'revoked' ? 'selected' : ''}>승인 취소됨</option>
           <option value="completed" ${state.requestStatusFilter === 'completed' ? 'selected' : ''}>가입 완료</option>
         </select>
-        <button class="btn btn-secondary btn-sm" id="btn-filter-requests">필터 적용</button>
       </div>
     </div>
 
@@ -1106,15 +1178,15 @@ function renderSchoolApplicationsTab(): string {
           ${option('approved', '승인됨')}
           ${option('rejected', '반려됨')}
         </select>
-        <button class="btn btn-secondary btn-sm" id="btn-filter-school-apps">불러오기</button>
       </div>
     </div>
     ${setup ? `
       <div class="alert alert-info" role="status">
-        <p>${escapeHtml(setup.school)} 학교 관리자 비밀번호 설정 링크입니다. ${setup.emailed
+        <p><strong>${escapeHtml(setup.school)} 학교를 승인했습니다.</strong> 학교 관리자 비밀번호 설정 링크입니다. ${setup.emailed
           ? '신청자에게 설정 메일을 보냈습니다. 메일이 오지 않았다고 하면 이 링크를 안전하게 전달해 주세요.'
           : '설정 메일을 보내지 못했으니 신청자에게 안전하게 전달해 주세요.'} 화면을 벗어나면 다시 볼 수 없습니다.</p>
         <textarea id="school-app-setup-url" class="setup-url" readonly rows="3">${escapeHtml(setup.url)}</textarea>
+        <button type="button" class="btn btn-secondary btn-sm btn-copy-text" data-copy-from="school-app-setup-url">링크 복사</button>
       </div>` : ''}
     <div class="table-container">
       <table class="data-table">
@@ -1189,7 +1261,6 @@ function renderGameReviewsTab(): string {
           ${option('approved', '승인됨')}
           ${option('rejected', '거절됨')}
         </select>
-        <button class="btn btn-secondary btn-sm" id="btn-filter-game-reviews">불러오기</button>
       </div>
     </div>
     <div class="table-container">
@@ -1303,7 +1374,6 @@ function renderAuditTab(): string {
           <option value="">모든 관리 작업</option>
           ${groups}
         </select>
-        <button class="btn btn-secondary btn-sm" id="btn-filter-audit">조회</button>
       </div>
     </div>
 
@@ -1331,9 +1401,10 @@ function renderModalContent(): string {
   if (!state.activeModal) return '';
 
   if (state.activeModal === 'school_admins') {
-    const data: { school: School; admins: SchoolAdmin[]; hasMore: boolean; loading: boolean; busy: boolean; error: string; setupUrl: string; setupEmailed?: boolean } = state.modalData;
+    const data: { school: School; admins: SchoolAdmin[]; hasMore: boolean; loading: boolean; busy: boolean; error: string; setupUrl: string; setupEmailed?: boolean; listFailed?: boolean } = state.modalData;
     const rows = data.admins.map((item) => `
-      <li><span class="school-admin-who">${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${item.state === 'active' ? '사용 중' : '해제됨'}</span>
+      <li><span class="school-admin-who"><strong>${escapeHtml(item.name)}</strong> <small>${escapeHtml(item.email)}</small></span>
+        ${item.state === 'active' ? '<span class="badge badge-active">사용 중</span>' : '<span class="badge badge-archived">해제됨</span>'}
         ${item.state === 'active' && state.admin?.permissions.includes('schools.write')
           ? `<button type="button" class="btn btn-secondary btn-sm btn-deactivate-school-admin" data-id="${escapeHtml(item.admin_id)}" ${data.busy ? 'disabled' : ''}>권한 해제</button>` : ''}
       </li>`).join('');
@@ -1342,13 +1413,14 @@ function renderModalContent(): string {
         <div class="modal-header"><h3 id="modal-title">${escapeHtml(data.school.name)} 학교 관리자</h3><button class="modal-close" id="modal-close-btn" aria-label="닫기">&times;</button></div>
         <div class="modal-body">
           <p>학교별 학급 집계만 볼 수 있는 별도 계정입니다. 기존 교사·운영자와 다른 이메일을 사용해 주세요. 로그인 화면은 생각쑥쑥 홈 하단의 ‘학교 관리자 로그인’에서 열 수 있습니다.</p>
-          ${data.error ? `<p role="alert">${escapeHtml(data.error)}</p>` : ''}
-          ${data.loading ? '<p>목록을 불러오는 중입니다.</p>' : `<ul class="school-admin-list">${rows || '<li>지정된 관리자가 없습니다.</li>'}</ul>`}
-          ${data.hasMore ? '<p>관리자가 100명을 넘어 일부만 표시됩니다.</p>' : ''}
-          ${data.setupUrl ? `<p>${data.setupEmailed
+          ${data.setupUrl ? `<div class="alert alert-info" role="status"><p><strong>학교 관리자를 지정했습니다.</strong> ${data.setupEmailed
             ? '비밀번호 설정 메일을 관리자 이메일로 보냈습니다. 메일이 오지 않았다면 아래 링크를 안전하게 전달해 주세요.'
-            : '설정 메일을 보내지 못했습니다. 아래 비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요.'} 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" class="setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>` : ''}
-          ${data.school.status === 'active' && state.admin?.permissions.includes('schools.write') ? `
+            : '설정 메일을 보내지 못했습니다. 아래 비밀번호 설정 링크를 해당 관리자에게 안전하게 전달해 주세요.'} 창을 닫으면 이 링크는 사라집니다.</p><textarea id="school-admin-setup-url" class="setup-url" readonly rows="3">${escapeHtml(data.setupUrl)}</textarea>
+            <button type="button" class="btn btn-secondary btn-sm btn-copy-text" data-copy-from="school-admin-setup-url">링크 복사</button></div>` : ''}
+          ${data.error ? `<div class="alert alert-danger" role="alert">${escapeHtml(data.error)}${data.listFailed ? ' <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-school-admins">다시 불러오기</button>' : ''}</div>` : ''}
+          ${data.loading ? '<p>목록을 불러오는 중입니다.</p>' : data.listFailed ? '' : `<ul class="school-admin-list">${rows || '<li>지정된 관리자가 없습니다.</li>'}</ul>`}
+          ${data.hasMore ? '<p>관리자가 100명을 넘어 일부만 표시됩니다.</p>' : ''}
+          ${!data.loading && !data.listFailed && data.school.status === 'active' && state.admin?.permissions.includes('schools.write') ? `
             <form id="form-assign-school-admin">
               <div class="form-group"><label for="school-admin-name">관리자 이름</label><input id="school-admin-name" required maxlength="80"></div>
               <div class="form-group"><label for="school-admin-email">관리자 이메일</label><input id="school-admin-email" type="email" required maxlength="254"></div>
@@ -1752,13 +1824,26 @@ function attachDashboardEvents() {
       render();
     });
   }
-  const clearInfoBtn = document.getElementById('clear-info-btn');
-  if (clearInfoBtn) {
-    clearInfoBtn.addEventListener('click', () => {
-      state.infoMessage = null;
+  document.querySelectorAll('.btn-retry-list').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      state.errorMessage = null;
+      state.loadError = null;
+      state.loadingTab = state.activeTab;
+      render();
+      await refreshData();
+      state.loadingTab = null;
       render();
     });
-  }
+  });
+
+  document.querySelectorAll('.btn-clear-notice').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.infoMessage = null;
+      state.errorMessage = null;
+      state.loadError = null;
+      render();
+    });
+  });
 
   // Tabs
   document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -1777,17 +1862,24 @@ function attachDashboardEvents() {
   });
 
   // Schools tab events
-  const schSearchBtn = document.getElementById('btn-school-search');
-  if (schSearchBtn) {
-    schSearchBtn.addEventListener('click', async () => {
-      const sInput = document.getElementById('school-search-input') as HTMLInputElement;
-      const sSelect = document.getElementById('school-status-select') as HTMLSelectElement;
-      state.schoolSearch = sInput.value.trim();
-      state.schoolStatusFilter = sSelect.value;
-      await refreshData();
-      render();
-    });
-  }
+  // Schools: the status box applies at once; the name search on "검색" or Enter.
+  const searchSchools = async (focusId: string) => {
+    const sInput = document.getElementById('school-search-input') as HTMLInputElement;
+    const sSelect = document.getElementById('school-status-select') as HTMLSelectElement;
+    state.schoolSearch = sInput.value.trim();
+    state.schoolStatusFilter = sSelect.value;
+    await refreshData();
+    render();
+    document.getElementById(focusId)?.focus();
+  };
+  document.getElementById('btn-school-search')?.addEventListener('click', () => { void searchSchools('btn-school-search'); });
+  document.getElementById('school-search-input')?.addEventListener('keydown', (event) => {
+    if ((event as KeyboardEvent).key === 'Enter' && !(event as KeyboardEvent).isComposing) {
+      event.preventDefault();
+      void searchSchools('school-search-input');
+    }
+  });
+  document.getElementById('school-status-select')?.addEventListener('change', () => { void searchSchools('school-status-select'); });
 
   const openCreateSchBtn = document.getElementById('btn-open-create-school');
   if (openCreateSchBtn) {
@@ -1844,13 +1936,32 @@ function attachDashboardEvents() {
     btn.addEventListener('click', async (event) => {
       const school = state.schools.find(s => s.school_id === (event.currentTarget as HTMLElement).dataset.id);
       if (!school) return;
-      const data = {school, admins: [] as SchoolAdmin[], hasMore: false, loading: true, busy: false, error: '', setupUrl: ''};
+      const data = {school, admins: [] as SchoolAdmin[], hasMore: false, loading: true, busy: false, error: '', setupUrl: '', listFailed: false};
       state.activeModal = 'school_admins'; state.modalData = data; render();
+      await loadSchoolAdmins(data);
+    });
+  });
+
+  document.getElementById('btn-retry-school-admins')?.addEventListener('click', () => {
+    const data = state.modalData;
+    data.loading = true; data.error = ''; render();
+    void loadSchoolAdmins(data);
+  });
+
+  // Copy a link shown in a read-only box.
+  document.querySelectorAll<HTMLButtonElement>('.btn-copy-text').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const box = document.getElementById(btn.dataset.copyFrom || '') as HTMLTextAreaElement | null;
+      if (!box) return;
+      const label = btn.textContent;
       try {
-        const result = await fetchSchoolAdmins(school.school_id);
-        data.admins = result.admins; data.hasMore = result.has_more;
-      } catch (err: any) { data.error = err.message || '학교 관리자 목록을 불러오지 못했습니다.'; }
-      finally { data.loading = false; if (state.modalData === data) render(); }
+        await navigator.clipboard.writeText(box.value);
+        btn.textContent = '복사했습니다';
+      } catch {
+        box.select();
+        btn.textContent = '직접 복사해 주세요 (선택됨)';
+      }
+      setTimeout(() => { if (btn.isConnected) btn.textContent = label; }, 2000);
     });
   });
 
@@ -1937,17 +2048,8 @@ function attachDashboardEvents() {
   });
 
   // Join Requests tab events
-  const filterReqBtn = document.getElementById('btn-filter-requests');
-  if (filterReqBtn) {
-    filterReqBtn.addEventListener('click', async () => {
-      const sSelect = document.getElementById('req-school-select') as HTMLSelectElement;
-      const stSelect = document.getElementById('req-status-select') as HTMLSelectElement;
-      state.requestSchoolFilter = sSelect.value;
-      state.requestStatusFilter = stSelect.value;
-      await refreshData();
-      render();
-    });
-  }
+  onFilterChange('req-school-select', (value) => { state.requestSchoolFilter = value; });
+  onFilterChange('req-status-select', (value) => { state.requestStatusFilter = value; });
 
   document.querySelectorAll('.btn-review-request').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -1962,15 +2064,7 @@ function attachDashboardEvents() {
   });
 
   // Audit filter event
-  const filterAuditBtn = document.getElementById('btn-filter-audit');
-  if (filterAuditBtn) {
-    filterAuditBtn.addEventListener('click', async () => {
-      const actSelect = document.getElementById('audit-action-select') as HTMLSelectElement;
-      state.auditActionFilter = actSelect.value;
-      await refreshData();
-      render();
-    });
-  }
+  onFilterChange('audit-action-select', (value) => { state.auditActionFilter = value; });
 
   // Modal events
   const closeBtn = document.getElementById('modal-close-btn');
@@ -1986,11 +2080,17 @@ function attachDashboardEvents() {
     state.membershipSyncTeacherId = null;
     render();
   };
-  if (closeBtn) closeBtn.addEventListener('click', closeModal);
-  if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
-  if (closeBtmBtn) closeBtmBtn.addEventListener('click', closeModal);
+  // Closed by the operator (close, cancel, Esc): a message shown in the dialog goes with it,
+  // so it does not turn up later in another dialog or room.
+  const dismissModal = () => {
+    state.errorMessage = null;
+    closeModal();
+  };
+  if (closeBtn) closeBtn.addEventListener('click', dismissModal);
+  if (cancelBtn) cancelBtn.addEventListener('click', dismissModal);
+  if (closeBtmBtn) closeBtmBtn.addEventListener('click', dismissModal);
 
-  closeActiveModal = closeModal;
+  closeActiveModal = dismissModal;
   if (!modalKeyListenerAttached) {
     document.addEventListener('keydown', (event) => {
       // A confirmation or "more" menu on top handles its own Esc.
@@ -2333,11 +2433,9 @@ function attachDashboardEvents() {
   }
 
   // School applications: filter, approve, reject
-  document.getElementById('btn-filter-school-apps')?.addEventListener('click', async () => {
-    state.schoolApplicationStatus = (document.getElementById('school-app-status') as HTMLSelectElement).value;
+  onFilterChange('school-app-status', (value) => {
+    state.schoolApplicationStatus = value;
     state.schoolApplicationSetup = null;
-    await refreshData();
-    render();
   });
   document.querySelectorAll('.btn-school-app-approve').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
@@ -2357,11 +2455,10 @@ function attachDashboardEvents() {
         const url = result.school_admin?.setup_url || '';
         const emailed = result.school_admin?.setup_email_status === 'sent';
         state.schoolApplicationSetup = url ? { school: app.school_name, url, emailed } : null;
-        state.infoMessage = emailed
-          ? `'${app.school_name}' 학교를 승인하고, 신청자에게 비밀번호 설정 메일을 보냈습니다.`
-          : url
-            ? `'${app.school_name}' 학교를 승인하고 학교 관리자를 지정했습니다. 설정 메일은 보내지 못했으니 아래 링크를 전달해 주세요.`
-            : `'${app.school_name}' 학교를 승인했습니다. 설정 링크를 만들지 못했으니 학교 관리 탭에서 같은 이메일로 다시 지정해 주세요.`;
+        // With a link, the green box under the filter says it all; one message, not two.
+        state.infoMessage = url
+          ? null
+          : `'${app.school_name}' 학교를 승인했습니다. 설정 링크를 만들지 못했으니 학교 탭 ⋯ → "학교 관리자"에서 같은 이메일로 다시 지정해 주세요.`;
       } catch (err: any) {
         state.errorMessage = err.message || '학교 신청을 승인하지 못했습니다. 다시 시도하면 이미 만든 학교를 그대로 씁니다.';
       }
@@ -2395,11 +2492,7 @@ function attachDashboardEvents() {
   });
 
   // Game reviews: filter, open detail, decide
-  document.getElementById('btn-filter-game-reviews')?.addEventListener('click', async () => {
-    state.gameReviewStatus = (document.getElementById('game-review-status') as HTMLSelectElement).value;
-    await refreshData();
-    render();
-  });
+  onFilterChange('game-review-status', (value) => { state.gameReviewStatus = value; });
 
   document.querySelectorAll('.btn-review-game').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
@@ -2421,8 +2514,7 @@ function attachDashboardEvents() {
       ? (document.getElementById(reasonInputId) as HTMLInputElement).value.trim()
       : undefined;
     if (reasonInputId && !reason) {
-      state.errorMessage = '사유를 입력해 주세요.';
-      render();
+      showFieldError(reasonInputId, '사유를 입력해 주세요.');
       return;
     }
     try {
