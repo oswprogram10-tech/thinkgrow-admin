@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from google.auth.credentials import AnonymousCredentials
 from google.cloud import firestore
 from firebase_admin import auth
+from api.auth.firebase_auth import clear_user_record_cache
 from api.repositories.join_requests import approve_join_request
 from api.repositories.audit import list_audit_events
 from api.repositories.invites import list_invites_for_school
@@ -22,6 +23,27 @@ AUTH_HOST = "127.0.0.1"
 AUTH_PORT = 9099
 FIRESTORE_HOST = "127.0.0.1"
 FIRESTORE_PORT = 8080
+
+@pytest.fixture(autouse=True)
+def demo_emulator_env(monkeypatch):
+    """Point every client in these tests at the local demo emulators, before anything connects.
+
+    `api.config.settings` is built once, when pytest first imports the app, so changing
+    os.environ inside a test is too late for it: patch the live settings as well. Both are
+    restored after each test. Without the emulator address, a Firestore client would try
+    Google's real service instead of the emulator.
+    """
+    from api.config import settings
+
+    monkeypatch.setenv("FIREBASE_AUTH_EMULATOR_HOST", f"{AUTH_HOST}:{AUTH_PORT}")
+    monkeypatch.setenv("FIRESTORE_EMULATOR_HOST", f"{FIRESTORE_HOST}:{FIRESTORE_PORT}")
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", PROJECT)
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setattr(settings, "auth_emulator_host", f"{AUTH_HOST}:{AUTH_PORT}")
+    monkeypatch.setattr(settings, "firestore_emulator_host", f"{FIRESTORE_HOST}:{FIRESTORE_PORT}")
+    monkeypatch.setattr(settings, "firebase_project_id", PROJECT)
+    monkeypatch.setattr(settings, "app_env", "test")
+
 
 def is_port_open(host: str, port: int, timeout: float = 0.5) -> bool:
     try:
@@ -225,12 +247,16 @@ def test_live_demo_emulator_full_lifecycle():
 
             # 5. Disable user in Firebase Auth and verify session is blocked (R02)
             auth.update_user(uid, disabled=True)
+            # The server reuses an account's state for up to 30 seconds (USER_RECORD_CACHE_SECONDS).
+            # Forget it here, as if that window had passed.
+            clear_user_record_cache()
             res_disabled = client.get("/api/admin/session")
             assert res_disabled.status_code == 403
             assert res_disabled.json()["code"] == "ADMIN_NOT_ACTIVE"
 
             # Re-enable user
             auth.update_user(uid, disabled=False)
+            clear_user_record_cache()
             res_re_enabled = client.get("/api/admin/session")
             assert res_re_enabled.status_code == 200
 

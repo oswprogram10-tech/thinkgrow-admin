@@ -21,10 +21,15 @@ export const ROOM_ORDER: readonly RoomId[] = [
 ];
 
 // Travel time: a short turn is quick, a half-turn is the slowest. Shorter than the
-// design draft because operators move between rooms many times a day.
-export const TRAVEL_BASE_MS = 600;
-export const TRAVEL_PER_STEP_MS = 220;
-export const TRAVEL_MAX_MS = 1300;
+// design draft because operators move between rooms many times a day
+// (next wall 620 ms, a half-turn at most 1000 ms).
+export const TRAVEL_BASE_MS = 450;
+export const TRAVEL_PER_STEP_MS = 170;
+export const TRAVEL_MAX_MS = 1000;
+
+// Share of the turn after which the room's paper starts to fade in. The eased turn has
+// almost stopped by then, so the paper is already where it will stay.
+export const REVEAL_AT = 0.85;
 
 // Screens narrower than this width/height ratio use the tall paper layout.
 export const NARROW_ASPECT = 0.85;
@@ -73,6 +78,27 @@ export function fovFor(aspect: number, narrow: boolean, apothem: number): number
   return (2 * Math.atan(halfV) * 180) / Math.PI;
 }
 
+// The paper hung on a room wall (world units): width, height and the height of its centre.
+// Wide screens: a taller paper than before (its bottom just above the room strip, its top just
+// under the smaller wall title), so a laptop shows more rows.
+// Tall screens: the paper takes about 80% of the wall width that is in view, so on a tablet the
+// paper is wider than the old fixed width and leaves room for the side arrows.
+export const SHEET_WIDE = { width: 10.4, height: 5.35, centerY: 3.175 } as const;
+export const SHEET_NARROW = { minWidth: 5.9, maxWidth: 9.6, viewShare: 0.8, height: 8.7, centerY: 5.05 } as const;
+
+export function sheetSize(aspect: number, narrow: boolean, apothem: number): { width: number; height: number; centerY: number } {
+  if (!narrow) return { ...SHEET_WIDE };
+  const halfV = Math.tan((fovFor(aspect, true, apothem) * Math.PI) / 360);
+  const visibleWidth = 2 * halfV * apothem * aspect;
+  const width = Math.min(SHEET_NARROW.maxWidth, Math.max(SHEET_NARROW.minWidth, visibleWidth * SHEET_NARROW.viewShare));
+  return { width, height: SHEET_NARROW.height, centerY: SHEET_NARROW.centerY };
+}
+
+// The room name above the paper: height of its centre and its size.
+export function wallTitlePlace(narrow: boolean): { y: number; scale: number } {
+  return narrow ? { y: 10.35, scale: 0.66 } : { y: 6.66, scale: 0.72 };
+}
+
 // Room names as written on the walls (the same words as the bottom strip).
 export const ROOM_LABEL: Record<RoomId, string> = {
   home: '홈',
@@ -87,7 +113,7 @@ export const ROOM_LABEL: Record<RoomId, string> = {
 // Small spaced-out line under a wall title.
 export const ROOM_SUB: Record<RoomId, string> = {
   home: '생 각 쑥 쑥   ·   오 늘 의   일',
-  join_requests: '교 사   가 입   심 사',
+  join_requests: '교 사   가 입   현 황',
   school_applications: '새   학 교   승 인',
   game_reviews: '공 개   전   확 인',
   schools: '등 록 된   학 교',
@@ -101,6 +127,10 @@ export interface RoomCounts {
   game_reviews: number;
   schools: number;
   invites: number;
+  // Name of the school the invite count belongs to (written on the home frame).
+  inviteSchool?: string;
+  // Small line on the school-application board when this operator can only look.
+  schoolApplicationsNote?: string;
 }
 
 // Rooms that get a hanging board on the home wall (1 to 3 of them).

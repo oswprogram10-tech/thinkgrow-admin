@@ -14,7 +14,9 @@ ALLOWED_ORIGIN = "http://localhost:5173"
 def mock_db():
     client = MockFirestoreClient()
     set_custom_db(client)
-    return client
+    yield client
+    # Remove the stand-in again, so a later test (e.g. the live emulator suite) gets the real client.
+    set_custom_db(None)
 
 @pytest.fixture
 def auth_mock(mock_db):
@@ -37,7 +39,9 @@ def auth_mock(mock_db):
     set_custom_token_verifier(mock_verifier)
     set_custom_user_getter(mock_user_getter)
 
-    return user_state
+    yield user_state
+    set_custom_token_verifier(None)
+    set_custom_user_getter(None)
 
 @pytest.fixture
 def make_admin_client(auth_mock, mock_db):

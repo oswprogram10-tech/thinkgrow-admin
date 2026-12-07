@@ -26,6 +26,7 @@ export function setTheme(theme: Theme): void {
     const text = toggle.querySelector('.theme-label');
     if (text) text.textContent = label;
   }
+  window.dispatchEvent(new CustomEvent('admin-theme-change', { detail: { theme: next } }));
 }
 
 function themeLabel(theme: Theme): string {

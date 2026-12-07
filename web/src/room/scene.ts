@@ -9,6 +9,9 @@ import {
   ROOM_SUB,
   boardRooms,
   fovFor,
+  REVEAL_AT,
+  sheetSize,
+  wallTitlePlace,
   isNarrow,
   nearestIndex,
   shortestDelta,
@@ -48,8 +51,9 @@ export interface RoomHandle {
 const WALL_DISTANCE = 12.5; // from the room centre to a wall
 const DRAG_THRESHOLD_PX = 8;
 
-const SERIF = '"Noto Serif KR", "Batang", "바탕", serif';
-const SANS = '"Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif';
+// Same fonts as the page (--adm-serif / --adm-sans), shipped with the app.
+const SERIF = '"Hahmlet Variable", "Noto Serif KR", "Batang", "바탕", serif';
+const SANS = '"Noto Sans KR Variable", "Noto Sans KR", "Malgun Gothic", sans-serif';
 
 interface Palette {
   wall: number; floor: number; sky: number; ground: number; hemi: number;
@@ -63,7 +67,7 @@ const PAL: { light: Palette; dark: Palette } = {
 };
 
 const BOARD_NOTE: Partial<Record<RoomId, string>> = {
-  join_requests: '교사 가입 심사',
+  join_requests: '학교 관리자가 처리',
   school_applications: '새 학교 승인',
   game_reviews: '공개 전 확인',
 };
@@ -122,13 +126,44 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
   const lamp = new THREE.PointLight(0xffb46a, 0, 16, 1.5);
   scene.add(lamp);
 
+  /* Korean web fonts arrive in many small files, one per range of characters.
+     A canvas draws with whatever is already loaded and never fetches the
+     missing pieces itself, so every text drawn on a texture is noted here;
+     when some of its characters are not loaded yet they are fetched and the
+     textures are painted again once (each font+text is asked for only once). */
+  const askedGlyphs = new Set<string>();
+  let glyphLoads: Promise<unknown>[] = [];
+  const noteGlyphs = (font: string, text: string) => {
+    if (!text || !document.fonts) return;
+    const key = `${font}|${text}`;
+    if (askedGlyphs.has(key)) return;
+    askedGlyphs.add(key);
+    try {
+      if (!document.fonts.check(font, text)) glyphLoads.push(document.fonts.load(font, text));
+    } catch { /* an odd font string: draw with what there is */ }
+  };
+  let repaintAfterFonts: () => void = () => {};
+  const flushGlyphLoads = () => {
+    if (glyphLoads.length === 0) return;
+    const loads = glyphLoads;
+    glyphLoads = [];
+    Promise.allSettled(loads).then(() => repaintAfterFonts());
+  };
+
   /* materials and textures shared by every wall */
   const canvasTex = (w: number, h: number, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void) => {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
     const x = c.getContext('2d');
-    if (x) draw(x, w, h);
+    if (x) {
+      const fillText = x.fillText.bind(x);
+      x.fillText = (text: string, px: number, py: number, maxWidth?: number) => {
+        noteGlyphs(x.font, text);
+        if (maxWidth === undefined) fillText(text, px, py); else fillText(text, px, py, maxWidth);
+      };
+      draw(x, w, h);
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
@@ -416,10 +451,10 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
   }
 
   function layoutSheets() {
+    sheet = sheetSize(camera.aspect, narrow, A);
+    const place = wallTitlePlace(narrow);
     sheets.forEach((s) => {
-      const W = narrow ? 5.9 : 10.4;
-      const H = narrow ? 8.7 : 4.55;
-      const cy = narrow ? 5.05 : 3.0;
+      const { width: W, height: H, centerY: cy } = sheet;
       s.sheet.scale.set(W, H, 1); s.sheet.position.y = cy;
       s.shadowCard.scale.set(W, H, 1); s.shadowCard.position.y = cy;
       s.battenTop.scale.x = W + 0.3; s.battenTop.position.set(0, cy + H / 2 + 0.02, 0.1);
@@ -432,8 +467,8 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
         s.nails[i].position.set(sx, nailY, 0.07);
         str.scale.y = nailY - top; str.position.set(sx, (top + nailY) / 2, 0.1); str.rotation.z = 0;
       });
-      s.title.position.y = narrow ? 10.35 : 6.25;
-      s.title.scale.setScalar(narrow ? 0.66 : 0.9);
+      s.title.position.y = place.y;
+      s.title.scale.setScalar(place.scale);
       s.plant.group.visible = !narrow;
     });
   }
@@ -452,9 +487,10 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
         const big = m.userData.big;
         x.font = `700 ${big.length > 3 ? 190 : 230}px ${SERIF}`;
         x.fillText(big, w / 2, h * 0.47);
-        x.font = `500 52px ${SERIF}`;
-        x.globalAlpha = 0.7;
-        x.fillText(m.userData.small, w / 2, h * 0.9);
+        // The small line under the title: large and dark enough to read on the patterned wall.
+        x.font = `600 72px ${SERIF}`;
+        x.globalAlpha = 0.86;
+        x.fillText(m.userData.small, w / 2, h * 0.88);
       });
       mat.emissiveMap = mat.map;
       mat.emissive.setHex(isDark() ? 0xffe6c0 : 0x000000);
@@ -471,14 +507,28 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(120,90,50,${Math.random() * 0.035})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
       x.strokeStyle = 'rgba(90,64,40,.25)'; x.lineWidth = 3; x.strokeRect(34, 34, w - 68, h - 68);
       x.textAlign = 'center';
-      x.fillStyle = P.muted; x.font = `600 44px ${SANS}`; x.fillText(BOARD_NOTE[b.room] ?? '', w / 2, 138);
+      x.fillStyle = P.ink; x.globalAlpha = 0.78; x.font = `600 54px ${SANS}`;
+      x.fillText((b.room === 'school_applications' && counts.schoolApplicationsNote) || BOARD_NOTE[b.room] || '', w / 2, 140);
+      x.globalAlpha = 1;
       x.fillStyle = P.ink; x.font = `700 92px ${SERIF}`; x.fillText(ROOM_LABEL[b.room], w / 2, 250);
       x.fillStyle = count ? P.clay : P.muted; x.font = `700 300px ${SERIF}`; x.fillText(String(count), w / 2, 590);
-      x.fillStyle = P.ink; x.font = `600 52px ${SANS}`; x.fillText(count ? '건 대기' : '처리할 일 없음', w / 2, 680);
+      x.fillStyle = P.ink; x.font = `600 52px ${SANS}`; x.fillText(count ? '건 대기' : '대기 없음', w / 2, 680);
       x.strokeStyle = 'rgba(90,64,40,.3)'; x.beginPath(); x.moveTo(140, 760); x.lineTo(w - 140, 760); x.stroke();
       x.fillStyle = P.ink; x.font = `600 46px ${SANS}`; x.fillText('열어 보기  →', w / 2, 838);
     });
     b.faceMat.needsUpdate = true;
+  }
+
+  // One line of text, shrunk a little (down to 85%) and then cut with "…" so it stays inside maxWidth.
+  // The suffix (e.g. " 사용 중") is always kept; only the text before it is cut.
+  function fitText(x: CanvasRenderingContext2D, text: string, suffix: string, cx: number, y: number, maxWidth: number, weight: number, size: number) {
+    let px = size;
+    x.font = `${weight} ${px}px ${SANS}`;
+    const width = (t: string) => x.measureText(t + suffix).width;
+    while (width(text) > maxWidth && px > size * 0.85) { px -= 2; x.font = `${weight} ${px}px ${SANS}`; }
+    let body = text;
+    while (width(body) > maxWidth && body.length > 2) body = `${body.replace(/…$/, '').slice(0, -1)}…`;
+    x.fillText(body + suffix, cx, y);
   }
 
   function paintFrame(f: Frame) {
@@ -487,12 +537,22 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     f.faceMat.map = canvasTex(540, 400, (x, w, h) => {
       x.fillStyle = hex(P.board); x.fillRect(0, 0, w, h);
       x.textAlign = 'center';
-      x.fillStyle = P.muted; x.font = `600 40px ${SANS}`; x.fillText(f.label, w / 2, 96);
+      const school = f.room === 'invites' ? counts.inviteSchool : '';
+      x.fillStyle = P.ink; x.globalAlpha = 0.78;
+      if (school) fitText(x, school, ' 사용 중', w / 2, 92, w - 50, 600, 46);
+      else fitText(x, f.label, '', w / 2, 92, w - 50, 600, 46);
+      x.globalAlpha = 1;
       x.fillStyle = P.ink; x.font = `700 170px ${SERIF}`; x.fillText(String(count), w / 2 - 30, 280);
       x.font = `600 48px ${SANS}`; x.fillText(f.unit, w / 2 + 90, 280);
-      x.fillStyle = P.muted; x.font = `500 32px ${SANS}`; x.fillText('목록 보기 →', w / 2, 354);
+      x.fillStyle = P.ink; x.font = `600 42px ${SANS}`; x.fillText('목록 보기 →', w / 2, 362);
     });
     f.faceMat.needsUpdate = true;
+  }
+
+  // Texture size with the paper's shape (rounded to 20px so dragging a window edge does not repaint each step).
+  function sheetTexSize(): [number, number] {
+    const r = (v: number) => Math.round(v / 20) * 20;
+    return narrow ? [r((880 * sheet.width) / sheet.height), 880] : [1040, r((1040 * sheet.height) / sheet.width)];
   }
 
   // The 3D paper has the same ground colour as the HTML paper; from far away it shows only faint lines.
@@ -502,7 +562,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     const ink = cssVar('--adm-muted');
     sheets.forEach((s) => {
       s.sheetMat.map?.dispose();
-      const [w, h] = narrow ? [600, 880] : [1040, 456];
+      const [w, h] = sheetTexSize(); // same shape as the paper, so the lines are not stretched
       s.sheetMat.map = canvasTex(w, h, (x) => {
         x.fillStyle = paper; x.fillRect(0, 0, w, h);
         x.fillStyle = ink; x.globalAlpha = 0.3;
@@ -525,6 +585,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     boards.forEach(paintBoard);
     frames.forEach(paintFrame);
     paintSheets();
+    flushGlyphLoads();
   }
 
   /* ── theme ── */
@@ -546,6 +607,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
 
   /* ── screen size ── */
   let narrow = false;
+  let sheet = sheetSize(16 / 10, false, A);
   let camY = 3.6;
   let lookY = 3.35;
   function resize() {
@@ -565,8 +627,9 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     if (homeTitle) homeTitle.visible = !narrow;
     frames.forEach((f) => { f.mesh.position.x = narrow ? Math.sign(f.baseX) * 1.0 : f.baseX; });
     homePlants.forEach((p) => { p.group.visible = !narrow; });
+    const texBefore = sheetTexSize().join('x');
     layoutSheets();
-    if (narrow !== wasNarrow) paintSheets();
+    if (narrow !== wasNarrow || sheetTexSize().join('x') !== texBefore) paintSheets();
     camera.fov = fovFor(camera.aspect, narrow, A);
     camY = narrow ? 5.6 : 3.6;
     lookY = narrow ? 5.4 : 3.35;
@@ -629,8 +692,11 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
     announceArrival();
   }
 
-  function announceArrival() {
-    const room = rooms[indexAt(yaw)];
+  // Tell the page which room is in front and where its paper is on screen. `atIndex` is the wall
+  // being turned to: near the end of a turn the paper is announced early, measured from where
+  // the camera will stop, so the HTML paper can start fading in before the turn ends.
+  function announceArrival(atIndex = indexAt(yaw)) {
+    const room = rooms[atIndex];
     arrived = room;
     if (room === 'home') {
       hooks.onArrive('home', null);
@@ -641,7 +707,10 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       hooks.onArrive(room, null);
       return;
     }
-    // Project the paper's four corners to screen pixels: that is where the HTML paper goes.
+    // Project the paper's four corners to screen pixels from the resting camera in front of that wall.
+    const saved = { yaw, dolly, x: par.x, y: par.y };
+    yaw = yawFor(atIndex, N); dolly = 0; par.set(0, 0);
+    placeCamera();
     s.sheet.updateWorldMatrix(true, false);
     let l = 1e9;
     let t = 1e9;
@@ -653,6 +722,8 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       const py = ((1 - v.y) / 2) * innerHeight;
       l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py);
     }
+    yaw = saved.yaw; dolly = saved.dolly; par.set(saved.x, saved.y);
+    placeCamera();
     hooks.onArrive(room, { left: Math.round(l), top: Math.round(t), width: Math.round(r - l), height: Math.round(b - t) });
   }
 
@@ -740,6 +811,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       yaw = from + (to - from) * ease(p);
       dolly = Math.sin(p * Math.PI) * Math.min(1.6, (Math.abs(to - from) / STEP) * 0.9);
       if (p >= 1) { finishTravel(); return; }
+      if (p >= REVEAL_AT && arrived === null) announceArrival(travelIndex);
       needRender = true;
     }
     if (atHome) {
@@ -787,11 +859,9 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
   yaw = 0;
   placeCamera();
   raf = requestAnimationFrame(frame);
-  // Text is drawn from system fonts; draw again once they are ready (bounded wait).
-  Promise.race([
-    Promise.all([document.fonts.load(`700 80px ${SERIF}`), document.fonts.load(`600 40px ${SANS}`)]),
-    new Promise((r) => setTimeout(r, 1500)),
-  ]).then(() => { if (!destroyed) { paintAll(); needRender = true; } }).catch(() => {});
+  // Draw the text again once the font pieces noted while painting have arrived.
+  repaintAfterFonts = () => { if (!destroyed) { paintAll(); needRender = true; } };
+  flushGlyphLoads();
 
   return {
     setRooms(next) {
@@ -814,6 +884,7 @@ export function createRoom(canvas: HTMLCanvasElement, hooks: RoomHooks, init?: {
       Object.assign(counts, next);
       boards.forEach(paintBoard);
       frames.forEach(paintFrame);
+      flushGlyphLoads();
       needRender = true;
     },
     go,

@@ -13,6 +13,9 @@ class AuditEventResponse(BaseModel):
     result: str
     request_id: Optional[str] = None
     timestamp: str
+    # Email of the operator account in adminUsers/{admin_uid}, filled when the list is read.
+    # None for automatic jobs ("system:...") and school administrators ("school_admin:...").
+    admin_email: Optional[str] = None
 
 class AuditListResponse(BaseModel):
     events: List[AuditEventResponse]

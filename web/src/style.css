@@ -90,6 +90,8 @@
   --adm-muted: #6c5f4f;
   --adm-line: #e3d8c7;
   --adm-line-strong: #9c8d77;
+  /* 입력칸 테두리: 바탕·종이·보조 바탕 어디서나 3:1 이상(3.6~4.2) — 글자 없는 경계선 대비 기준 */
+  --adm-field-border: #857660;
   --adm-accent: #3f6d47;
   --adm-on-accent: #fbf8f2;
   --adm-accent-text: #35603d;
@@ -102,8 +104,9 @@
   --adm-danger-soft: #f7e2df;
   --adm-focus: #2a5bd7;
   --adm-shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 10px 30px rgba(90, 60, 30, .10);
-  --adm-serif: "Noto Serif KR", "Batang", "바탕", "AppleMyungjo", serif;
-  --adm-sans: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  /* 글꼴 파일은 앱과 함께 배포한다(web/src/fonts.ts). 외부 CDN에서 받지 않는다. */
+  --adm-serif: "Hahmlet Variable", "Noto Serif KR", "Batang", "바탕", "AppleMyungjo", serif;
+  --adm-sans: "Noto Sans KR Variable", "Noto Sans KR", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --adm-radius-sm: 10px;
 }
 
@@ -116,6 +119,7 @@
   --adm-muted: #b9ab93;
   --adm-line: #3d382f;
   --adm-line-strong: #7c705d;
+  --adm-field-border: #918470;
   --adm-accent: #8fca9c;
   --adm-on-accent: #13230f;
   --adm-accent-text: #a3d7b0;
@@ -215,6 +219,9 @@ button { font: inherit; color: inherit; }
 .btn-ghost-danger { color: var(--adm-danger); border-color: color-mix(in srgb, var(--adm-danger) 55%, transparent); }
 .btn-ghost-danger:hover:not(:disabled) { background: var(--adm-danger-soft); }
 .btn-icon { width: 44px; padding: 0; }
+/* 글자로 된 메뉴 단추("관리 ▾"): 화살표는 글자 오른쪽에 붙인다 */
+.btn-menu-text { gap: 4px; padding-right: 10px; }
+.btn-menu-text[aria-expanded="true"] svg { transform: rotate(180deg); }
 .btn-sm.btn-icon { width: 36px; padding: 0; }
 
 /* 더보기 메뉴(표나 종이 밖으로 나와도 잘리지 않게 고정 위치) */
@@ -346,6 +353,15 @@ body.is-busy::before {
   margin-bottom: 6px;
 }
 
+/* 1회 표시 코드: 성공(초록) 바탕 + 주의 띠(왼쪽 주황). 오류처럼 보이지 않게 */
+.alert-secret {
+  background-color: var(--adm-accent-soft);
+  border-color: color-mix(in srgb, var(--adm-accent) 30%, transparent);
+  border-left: 4px solid var(--adm-clay);
+  color: var(--adm-text);
+}
+.alert-secret h4 { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--adm-accent-text); }
+
 .alert-info {
   background-color: var(--adm-accent-soft);
   border-color: color-mix(in srgb, var(--adm-accent) 30%, transparent);
@@ -437,13 +453,21 @@ body.is-busy::before {
   font-weight: 600;
   color: var(--adm-text);
 }
+/* 이름표 옆 짧은 설명(굵지 않게, 한 줄 아래) */
+.form-group .label-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--adm-muted);
+}
 
 .form-group input,
 .form-group select,
 .form-group textarea {
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--adm-line-strong);
+  border: 1px solid var(--adm-field-border);
   border-radius: var(--adm-radius-sm);
   background: var(--adm-surface);
   color: var(--adm-text);
@@ -451,6 +475,10 @@ body.is-busy::before {
   font-size: 16px;
   outline: none;
 }
+
+/* 읽기만 하는 값(학교 ID 등): 고칠 수 없다는 것이 보이게, 그래도 선택·복사는 된다 */
+.form-group input[readonly] { background: var(--adm-surface-2); color: var(--adm-muted); font-size: 14px; }
+.form-group input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 .form-group input:focus,
 .form-group select:focus,
@@ -716,6 +744,14 @@ body:not(.room-3d) .navbar {
 .board-note {
   font-size: 12px;
   color: var(--adm-muted);
+  /* 긴 학교 이름은 판 안에서 줄을 바꾸고, 두 줄을 넘으면 "…"로 줄인다 */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .board-name {
@@ -809,6 +845,12 @@ body:not(.room-3d) .navbar {
 }
 
 .col-revision { display: none; }
+.nowrap { white-space: nowrap; }
+/* 긴 식별자는 필요할 때만 줄을 바꾼다(글자마다 쪼개지 않게) */
+.mono.id-text { word-break: normal; overflow-wrap: anywhere; }
+
+/* 작업 열 머리말은 오른쪽 정렬 버튼 위에 */
+.data-table th.col-actions { text-align: right; }
 
 .actions {
   display: flex;
@@ -829,6 +871,9 @@ body:not(.room-3d) .navbar {
   color: var(--adm-muted);
   font-size: 14px;
 }
+.empty-state .empty-title { margin: 0; color: var(--adm-text); font-size: 15px; font-weight: 600; }
+.empty-state .empty-hint { margin: 6px auto 0; max-width: 32rem; font-size: 13px; line-height: 1.6; }
+.empty-state .btn { margin-top: 12px; }
 
 /* ── 검색·선택 줄 ── */
 .action-bar {
@@ -838,6 +883,18 @@ body:not(.room-3d) .navbar {
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
+}
+
+/* 찾기·거르기 줄: 긴 목록을 내려도 종이 위쪽에 남는다(3D는 종이 맨 위, 2D는 머리글 바로 아래).
+   한 줄일 때만 붙인다: 휴대폰에서 세 줄(찾기칸·선택 상자·버튼)로 쌓이면 종이 절반을 가리므로
+   그때는 목록과 함께 올라간다. --sticky-top, --action-bar-h, .sticky-bar는 main.ts의 syncStickyOffsets가 정한다. */
+#tab-content.sticky-bar > .action-bar {
+  position: sticky;
+  top: var(--sticky-top, 0px);
+  z-index: 4;
+  margin: 0 -8px 12px;
+  padding: 8px;
+  background: var(--adm-surface);
 }
 
 .filter-group {
@@ -854,9 +911,10 @@ body:not(.room-3d) .navbar {
 
 .search-input,
 .select-input {
-  min-height: 40px;
+  min-height: 44px; /* 디자인 시스템: 입력칸 높이 44px 이상 */
+  max-width: 100%; /* 선택 상자는 가장 긴 항목만큼 넓어지려 한다: 화면 밖으로 넘치지 않게 */
   padding: 0 12px;
-  border: 1px solid var(--adm-line-strong);
+  border: 1px solid var(--adm-field-border);
   border-radius: var(--adm-radius-sm);
   background: var(--adm-surface);
   color: var(--adm-text);
@@ -871,12 +929,14 @@ body:not(.room-3d) .navbar {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--adm-focus) 22%, transparent);
 }
 
-.select-input.compact { min-height: 32px; padding: 0 8px; font-size: 13px; }
+.select-input.compact { padding: 0 8px; font-size: 13px; }
+/* 입력칸 옆 작은 버튼은 같은 높이로 맞춘다 */
+.filter-group .btn-sm { min-height: 44px; }
 
 textarea.setup-url {
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid var(--adm-line-strong);
+  border: 1px solid var(--adm-field-border);
   border-radius: var(--adm-radius-sm);
   background: var(--adm-surface);
   color: var(--adm-text);
@@ -997,6 +1057,8 @@ textarea.setup-url {
   max-height: 75vh;
   overflow-y: auto;
 }
+/* 내용이 길면 칸들이 짓눌리지 않고 창 전체가 스크롤된다 */
+.modal-body > * { flex-shrink: 0; }
 
 .modal-body p {
   color: var(--adm-muted);
@@ -1034,6 +1096,21 @@ textarea.setup-url {
   gap: 6px;
 }
 
+/* 감사 이력: 바뀐 내용은 짧은 줄 목록으로 */
+.audit-lines { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.5; }
+.audit-table .code-preview { max-height: 160px; margin-top: 4px; }
+.audit-actor { overflow-wrap: break-word; }
+.audit-table td.audit-action { min-width: 8.5em; word-break: keep-all; }
+
+/* 개발·지원용 값은 접어 둔다 */
+.tech-details summary { cursor: pointer; color: var(--adm-muted); font-size: 13px; padding: 6px 0; min-height: 32px; }
+.tech-details[open] summary { margin-bottom: 4px; }
+/* 접힘 표시는 직접 그린다: 터치 화면에서 summary가 flex가 되면 기본 삼각형이 사라진다 */
+.tech-details summary { list-style: none; }
+.tech-details summary::-webkit-details-marker { display: none; }
+.tech-details summary::before { content: "▸"; display: inline-block; width: 1.1em; transition: transform 0.15s; }
+.tech-details[open] summary::before { transform: rotate(90deg); }
+
 .detail-box.framed {
   display: block;
   padding: 16px;
@@ -1066,15 +1143,15 @@ textarea.setup-url {
   align-items: center;
   gap: 8px;
 }
-.preview-head { margin-bottom: 8px; }
+.preview-head { margin-bottom: 8px; flex-wrap: wrap; }
 .row-between { margin-bottom: 10px; flex-wrap: wrap; }
 .row-between.tight { margin: 6px 0 0; }
 .row-end { display: flex; justify-content: flex-end; gap: 8px; }
 .row-gap { display: flex; gap: 8px; align-items: center; }
-.row-gap.spaced { margin-bottom: 12px; }
-.row-gap .grow { flex: 1; }
+.row-gap.spaced { margin-bottom: 12px; flex-wrap: wrap; }
+.row-gap .grow { flex: 1 1 220px; min-width: 0; }
 
-.preview-head strong { color: var(--adm-accent-text); font-size: 15px; }
+.preview-head strong { color: var(--adm-accent-text); font-size: 15px; white-space: nowrap; }
 .preview-head small,
 .muted-small { color: var(--adm-muted); font-size: 12px; }
 
@@ -1097,6 +1174,10 @@ textarea.setup-url {
 
 .sub-heading { font-size: 15px; font-weight: 700; margin: 12px 0 6px; }
 .file-list { font-size: 12.8px; max-height: 160px; overflow: auto; padding-left: 18px; color: var(--adm-muted); }
+/* 파일 크기 "(2KB)": small이 12.8px의 83%(10.7px)로 줄던 것을 12px로 */
+.file-list small { font-size: 12px; }
+/* 해시 값은 이름표 다음 줄에 통째로 두고, 칸이 좁을 때만 줄을 바꾼다 */
+.modal-body code.hash-text { display: block; margin-top: 2px; word-break: normal; overflow-wrap: anywhere; }
 
 .code-preview {
   font-size: 12px;
@@ -1116,7 +1197,8 @@ textarea.setup-url {
 }
 
 .modal-body .scroll-table {
-  max-height: 220px;
+  /* 화면이 크면 명부를 더 길게 보여 준다(노트북 약 6줄, 큰 화면 약 8줄) */
+  max-height: clamp(220px, 40vh, 420px);
   overflow-y: auto;
   border: 1px solid var(--adm-line);
   border-radius: var(--adm-radius-sm);
@@ -1155,6 +1237,7 @@ textarea.setup-url {
   background-color: var(--adm-surface-2);
   border-top: 1px solid var(--adm-line);
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
 }
@@ -1209,28 +1292,27 @@ textarea.setup-url {
   color: var(--adm-accent-text);
 }
 
-/* ── 좁은 화면 ── */
-@media (max-width: 700px) {
-  .navbar { padding: 10px 16px; }
-  .user-email,
-  .navbar .env,
-  .navbar .theme-label,
-  .navbar .logout-label { display: none; }
-  .navbar .btn { width: 44px; padding: 0; }
-
-  .auth-topbar { padding-left: 16px; padding-right: 16px; }
-  .auth-card { padding: 18px; }
-
-  .dashboard-main { padding: 76px 12px 120px; }
-  .wall-panel { padding: 18px 14px 22px; }
-  .room-title,
-  .home-headline { font-size: 26px; }
-  .room-head .btn { width: 100%; }
-
-  .filter-group { width: 100%; }
-  .filter-group .search-input,
-  .filter-group .select-input { flex: 1 1 100%; }
-
+/* 종이(표가 들어가는 판)가 좁으면 표를 카드로 바꾼다. 화면 폭이 아니라 종이 폭 기준이라
+   태블릿에서 3D 종이가 좁을 때도 오른쪽 칸·버튼이 잘리지 않는다. 홈은 크기가 내용에 맞춰지므로 제외 */
+#tab-content.wall-panel:not([data-room="home"]) {
+  container-type: inline-size;
+  container-name: paper;
+}
+/* 표 머리행도 찾기 줄 바로 아래에 남는다. 가로 스크롤 상자가 있으면 머리행이 그 상자에 붙어
+   버리므로, 표가 표 모양인 넓은 종이에서는 가로 스크롤 상자를 풀어 준다(좁으면 카드로 바뀜). */
+@container paper (min-width: 761px) {
+  .wall-panel .table-container { overflow: visible; }
+  .wall-panel .data-table thead th {
+    position: sticky;
+    top: calc(var(--sticky-top, 0px) + var(--action-bar-h, 0px));
+    z-index: 3;
+    background: var(--adm-surface);
+    /* 붙어 있는 동안에도 아래 선이 보이게(표 테두리 합치기에서는 border가 함께 안 붙음) */
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--adm-line-strong);
+  }
+}
+@container paper (max-width: 760px) {
   .wall-panel .data-table,
   .wall-panel .data-table tbody,
   .wall-panel .data-table tr,
@@ -1256,11 +1338,74 @@ textarea.setup-url {
     color: var(--adm-muted);
   }
   .wall-panel .actions { justify-content: flex-start; padding-top: 8px; }
+  .wall-panel .data-table .col-revision { display: none; }
+}
+
+/* 대화상자 안 표(소속 교사 명부 등)도 좁으면 같은 카드 모양으로 */
+.modal-body .scroll-table {
+  container-type: inline-size;
+  container-name: list;
+}
+@container list (max-width: 600px) {
+  .scroll-table .data-table tr.row-attention { background: color-mix(in srgb, var(--adm-danger-soft) 70%, var(--adm-surface)); }
+  .scroll-table .data-table tr.row-attention td { background: transparent; }
+  .scroll-table .data-table,
+  .scroll-table .data-table tbody,
+  .scroll-table .data-table tr,
+  .scroll-table .data-table td { display: block; }
+  .scroll-table .data-table thead { display: none; }
+  .scroll-table .data-table { padding: 8px 8px 0; }
+  .scroll-table .data-table tr {
+    background: var(--adm-surface-2);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+  }
+  .scroll-table .data-table tbody tr:hover td { background: transparent; }
+  .scroll-table .data-table td {
+    border: 0;
+    padding: 3px 0;
+    overflow-wrap: anywhere;
+  }
+  .scroll-table .data-table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 72px;
+    font-size: 12px;
+    color: var(--adm-muted);
+  }
+  .scroll-table .actions { justify-content: flex-start; padding-top: 8px; }
+  .scroll-table .data-table .col-revision { display: none; }
+}
+
+/* ── 좁은 화면 ── */
+@media (max-width: 700px) {
+  .navbar { padding: 10px 16px; }
+  .user-email,
+  .navbar .env,
+  .navbar .theme-label,
+  .navbar .logout-label { display: none; }
+  .navbar .btn { width: 44px; padding: 0; }
+
+  .auth-topbar { padding-left: 16px; padding-right: 16px; }
+  .auth-card { padding: 18px; }
+
+  .dashboard-main { padding: 76px 12px 120px; }
+  .wall-panel { padding: 18px 14px 22px; }
+  .room-title,
+  .home-headline { font-size: 26px; }
+  .room-head .btn { width: 100%; }
+
+  .filter-group { width: 100%; }
+  .filter-group .search-input,
+  .filter-group .select-input { flex: 1 1 100%; min-width: 0; }
+
   .confirm-body { padding: 24px 20px 8px; }
   .confirm-foot { padding: 16px 20px 20px; }
-  .wall-panel .data-table .col-revision { display: none; }
 
   .preview-grid { grid-template-columns: 1fr; }
+  /* 휴대폰: 대화상자 안 목록은 따로 스크롤하지 않고 대화상자와 함께 스크롤 */
+  .modal-body .scroll-table { max-height: none; }
 }
 
 /* ── 3D 관리실 (body.room-3d) ──────────────────────────────────────────
@@ -1282,6 +1427,15 @@ textarea.setup-url {
 
 body.room-3d { overflow: hidden; }
 body.room-3d .dashboard-main { max-width: none; padding: 0; }
+/* 결과 알림 줄: 문장 + 오른쪽에 닫기(와 다시 불러오기) */
+/* 처리가 필요한 줄(교사 앱 반영 실패 등) */
+.data-table tr.row-attention td { background: color-mix(in srgb, var(--adm-danger-soft) 70%, transparent); }
+.notice-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.notice-bar .notice-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.alert .btn-copy-text { margin-top: 8px; }
+.field-error, .modal-body .field-error { color: var(--adm-danger); font-size: 13px; margin: 4px 0 0; }
+.form-group input[aria-invalid="true"] { border-color: var(--adm-danger); }
+
 body.room-3d .dashboard-main > .alert {
   position: fixed;
   top: 76px;
@@ -1311,7 +1465,27 @@ body.room-3d #tab-content.wall-panel {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity .28s ease, visibility 0s linear .28s;
+  /* 떠날 때는 바로 감춘다: 벽이 도는 동안 이전 방 내용이 비쳐 보이지 않게. 도착할 때만 서서히 나타난다 */
+  transition: none;
+}
+/* 아래에 더 있음: 종이 아래 가장자리를 흐리게 하고 "아래로 더 보기"를 적는다(main.ts의 syncMoreBelow).
+   종이 안쪽 여백(22px, 좁은 화면 14px)만큼 내려 종이 끝에 붙인다. 누름은 아래 줄로 통과한다. */
+body.room-3d #tab-content.wall-panel.more-below:not([data-room="home"])::after {
+  content: "아래로 더 보기 ↓";
+  position: sticky;
+  bottom: var(--paper-pad-bottom, -22px);
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 64px;
+  margin: -64px calc(-1 * var(--paper-pad-x, 26px)) 0;
+  padding-bottom: 8px;
+  background: linear-gradient(to bottom, transparent, var(--adm-surface) 70%);
+  color: var(--adm-muted);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
 }
 body.room-3d.room-arrived #tab-content.wall-panel {
   opacity: 1;
@@ -1387,30 +1561,39 @@ body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board-count
 body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board:focus-visible { outline: 2px solid var(--adm-focus); outline-offset: 2px; }
 
 /* 양옆 벽 이동 버튼(넓은 화면만) */
+/* 벽 돌리기 버튼: 표가 없는 홈 벽에서만 보인다(방 안에서는 아래 방 줄이 같은 일을 하고,
+   표 옆에 떠 있으면 표의 버튼처럼 보였다). 돌아갈 벽 이름을 함께 적는다. */
 .room-step {
   position: fixed;
   top: 50%;
   z-index: 25;
   transform: translateY(-50%);
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
+  min-height: 48px;
+  padding: 0 16px 0 10px;
+  display: none;
+  align-items: center;
+  gap: 4px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--adm-glass);
   color: var(--adm-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
   backdrop-filter: blur(8px);
   box-shadow: var(--adm-shadow);
   cursor: pointer;
+}
+.room-step.next { padding: 0 10px 0 16px; }
+@media (min-width: 701px) {
+  body[data-room-arrived="home"] .room-step { display: inline-flex; }
 }
 .room-step:hover { background: var(--adm-surface-2); }
 .room-step.prev { left: 12px; }
 .room-step.next { right: 12px; }
 
 @media (max-width: 700px) {
-  .room-step { display: none; }
-  body.room-3d #tab-content.wall-panel { padding: 14px 12px; }
+  body.room-3d #tab-content.wall-panel { padding: 14px 12px; --paper-pad-bottom: -14px; --paper-pad-x: 12px; }
   body.room-3d #tab-content.wall-panel[data-room="home"] {
     left: 16px;
     right: 16px;
@@ -1418,4 +1601,37 @@ body.room-3d #tab-content[data-room="home"] .card-grid:focus-within .board:focus
     max-width: none;
     padding: 0;
   }
+}
+
+/* ── 휴대폰: 아래 방 줄을 두 줄(4칸)로 — 일곱 방이 모두 보이게 ──
+   옆으로 밀어야 보이던 방(뒤쪽 방이 잘려 보임)을 없앤다. 줄 높이만큼 종이·2D 화면 아래를 비운다. */
+@media (max-width: 560px) {
+  .tab-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    width: calc(100vw - 16px);
+    max-width: none;
+    bottom: 8px;
+    padding: 4px;
+    border-radius: 24px;
+    overflow: visible;
+  }
+  .tab-btn { justify-content: center; gap: 3px; min-width: 0; padding: 0 4px; font-size: 13px; }
+  .tab-btn .count { min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; line-height: 20px; }
+  /* 줄 높이 약 100px + 아래 8px + 여유 */
+  .dashboard-main { padding-bottom: 136px; }
+  body.room-3d #tab-content.wall-panel:not([data-room="home"]) {
+    height: min(var(--sheet-height, 0px), calc(100dvh - var(--sheet-top, 0px) - 120px));
+  }
+}
+
+/* ── 터치 화면: 누르는 것은 모두 44×44px 이상 (디자인 시스템 "터치 대상 44×44px") ──
+   마우스 화면은 지금 크기를 유지해 목록이 한눈에 더 많이 보이게 한다. */
+@media (any-pointer: coarse) {
+  .btn-sm { min-height: 44px; }
+  .btn-sm.btn-icon { width: 44px; }
+  .menu button { min-height: 44px; }
+  .auth-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .tech-details summary { display: flex; align-items: center; min-height: 44px; padding: 0; }
 }

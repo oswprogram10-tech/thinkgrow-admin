@@ -1,7 +1,7 @@
 // Glue between the page (main.ts) and the 3D room (scene.ts). It uses no three.js itself.
 // scene.ts is loaded with a dynamic import() only after the sign-in, and only when the browser
 // can make a WebGL context. Any failure leaves the 2D screens exactly as they are.
-import { visibleRooms, type RoomCounts, type RoomId } from './rooms';
+import { ROOM_LABEL, visibleRooms, type RoomCounts, type RoomId } from './rooms';
 import type { RoomHandle, SheetRect } from './scene';
 
 export interface StageDeps {
@@ -9,7 +9,7 @@ export interface StageDeps {
   canReadSchools(): boolean;
   canReviewGames(): boolean;
   counts(): RoomCounts;
-  // The user chose a room through the 3D room (a board, a drag, an arrow key or a side button).
+  // The user chose a room through the 3D room (a board, a drag, an arrow key or a home side button).
   pick(room: RoomId): void;
   // True while a modal, confirm dialog or row menu is open.
   isBlocked(): boolean;
@@ -78,13 +78,29 @@ function installKeys(): () => void {
 const CHEVRON_LEFT = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
 const CHEVRON_RIGHT = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 
+// The side buttons only show on the home wall (style.css), where there is no list to confuse them
+// with; in a room the bottom strip does the same job. They name the wall they turn to, so they
+// read as "go to that room" and not as part of the page.
+let sideButtons: HTMLButtonElement[] = [];
+
+function labelSideButtons(): void {
+  if (!deps || sideButtons.length !== 2) return;
+  const rooms = visibleRooms(deps.canReadSchools(), deps.canReviewGames());
+  const k = Math.max(0, rooms.indexOf('home'));
+  const prev = rooms[(k - 1 + rooms.length) % rooms.length];
+  const next = rooms[(k + 1) % rooms.length];
+  const [left, right] = sideButtons;
+  left.innerHTML = `${CHEVRON_LEFT}<span>${ROOM_LABEL[prev]}</span>`;
+  right.innerHTML = `<span>${ROOM_LABEL[next]}</span>${CHEVRON_RIGHT}`;
+  left.setAttribute('aria-label', `왼쪽 ${ROOM_LABEL[prev]} 벽으로`);
+  right.setAttribute('aria-label', `오른쪽 ${ROOM_LABEL[next]} 벽으로`);
+}
+
 function installSideButtons(): () => void {
   const make = (dir: 1 | -1) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `room-step ${dir < 0 ? 'prev' : 'next'}`;
-    button.setAttribute('aria-label', dir < 0 ? '왼쪽 벽으로' : '오른쪽 벽으로');
-    button.innerHTML = dir < 0 ? CHEVRON_LEFT : CHEVRON_RIGHT;
     button.addEventListener('click', () => {
       if (deps?.isBlocked()) return;
       handle?.step(dir);
@@ -92,8 +108,9 @@ function installSideButtons(): () => void {
     document.body.appendChild(button);
     return button;
   };
-  const buttons = [make(-1), make(1)];
-  return () => buttons.forEach((button) => button.remove());
+  sideButtons = [make(-1), make(1)];
+  labelSideButtons();
+  return () => { sideButtons.forEach((button) => button.remove()); sideButtons = []; };
 }
 
 export function stageIsOn(): boolean {
@@ -147,6 +164,7 @@ export function stageSync(): void {
   if (!handle || !deps) return;
   handle.setRooms(visibleRooms(deps.canReadSchools(), deps.canReviewGames()));
   handle.setCounts(deps.counts());
+  labelSideButtons();
 }
 
 export function stageGo(room: RoomId): void {

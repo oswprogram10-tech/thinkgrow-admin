@@ -23,6 +23,7 @@ import {
   SessionResponse,
   SchoolApplication,
 } from './types';
+import { apiErrorText } from './messages';
 
 let currentCsrfToken: string = '';
 
@@ -40,7 +41,8 @@ export class ApiError extends Error {
   status: number;
 
   constructor(status: number, errorData: ErrorResponse) {
-    super(errorData.message || '요청 처리 중 오류가 발생했습니다.');
+    // English developer sentences from the server become a Korean sentence for the screen.
+    super(apiErrorText(status, errorData.code, errorData.message));
     this.name = 'ApiError';
     this.status = status;
     this.code = errorData.code || 'UNKNOWN_ERROR';
@@ -91,7 +93,7 @@ async function sendRequest<T>(path: string, options: RequestInit = {}): Promise<
     } catch {
       errData = {
         code: `HTTP_${response.status}`,
-        message: `서버 응답 오류 (HTTP ${response.status})`,
+        message: apiErrorText(response.status, undefined, undefined),
       };
     }
     if (response.status === 401 && currentCsrfToken && path !== '/api/admin/logout') {

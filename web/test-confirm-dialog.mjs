@@ -20,7 +20,7 @@ async function load(name) {
 
 try {
   const { confirmViewModel } = await load('confirm-dialog');
-  const { rowMenu } = await load('row-menu');
+  const { rowMenu, isBoxVisible } = await load('row-menu');
 
   // danger: red button, focus starts on cancel
   const danger = confirmViewModel({ title: '폐기할까요?', danger: true });
@@ -66,6 +66,24 @@ try {
   assert(html.includes('aria-label="합성초등학교 더보기"'));
   assert(html.includes('role="menu" hidden'));
   assert(html.includes('<button type="button" role="menuitem" class="btn-edit-school" data-id="school-1">정보 수정</button>'));
+
+  // a row menu can carry a visible word instead of "⋯"; its name keeps that word
+  const named = rowMenu('합성<초>', [{ label: '정보 수정', className: 'btn-edit-school' }], '관리');
+  assert(named.includes('aria-label="합성&lt;초&gt; 관리"'));
+  assert(named.includes('btn-menu-text'));
+  assert(named.includes('>관리<svg'));
+  assert(!named.includes('<circle'));
+
+  // row menu follows its row while the list scrolls; it closes only once the
+  // "more" button is out of every clipping box (paper, table, window).
+  const win = { top: 0, left: 0, bottom: 710, right: 1280 };
+  const paper = { top: 140, left: 100, bottom: 690, right: 1180 };
+  const btn = (top) => ({ top, bottom: top + 36, left: 1100, right: 1136 });
+  assert.equal(isBoxVisible(btn(300), [win, paper]), true);
+  assert.equal(isBoxVisible(btn(120), [win, paper]), true, 'partly visible at the paper top stays open');
+  assert.equal(isBoxVisible(btn(100), [win, paper]), false, 'scrolled above the paper closes');
+  assert.equal(isBoxVisible(btn(700), [win, paper]), false, 'under the bottom strip closes');
+  assert.equal(isBoxVisible(btn(300), [win]), true);
 
   console.log('Confirm dialog and row menu unit tests passed.');
 } finally {
