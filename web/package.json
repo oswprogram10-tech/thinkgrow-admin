@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node test-ui-escape.mjs && node test-session-activity.mjs && node test-confirm-dialog.mjs && node test-no-native-dialogs.mjs && node test-room-layout.mjs"
+    "test": "node test-ui-escape.mjs && node test-session-activity.mjs && node test-confirm-dialog.mjs && node test-no-native-dialogs.mjs && node test-room-layout.mjs && node test-messages.mjs"
   },
   "dependencies": {
     "firebase": "^10.14.0",

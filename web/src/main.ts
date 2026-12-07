@@ -30,6 +30,7 @@ import {
 } from './api';
 import { createSessionActivity } from './session-activity';
 import { appAlert, appConfirm, appConfirmWithInput, confirmIsOpen } from './confirm-dialog';
+import { joinStatusLabel, loginErrorText, shortDateTime } from './messages';
 import { hasOpenRowMenu, installRowMenus, rowMenu } from './row-menu';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, loginWithEmailAndPassword, logout } from './auth';
@@ -509,7 +510,7 @@ function renderLogin() {
           <form id="login-form" class="auth-form">
             <div class="form-group">
               <label for="email">관리자 이메일</label>
-              <input type="email" id="email" required placeholder="admin@thinkgrow.app" autofocus autocomplete="username" />
+              <input type="email" id="email" required placeholder="이메일 주소" autofocus autocomplete="username" />
             </div>
             <div class="form-group">
               <label for="password">비밀번호</label>
@@ -552,15 +553,7 @@ function renderLogin() {
       render();
     } catch (err: any) {
       console.error('Login error:', err);
-      let errorMsg = '로그인에 실패했습니다. 관리자 정보를 확인해 주세요.';
-      if (err.code === 'ADMIN_NOT_ACTIVE') {
-        errorMsg = '등록된 관리자 명부에 존재하지 않거나 비활성화된 계정입니다. 교사/학생 계정은 관리자 로그인이 불가합니다.';
-      } else if (err.code === 'ORIGIN_MISMATCH') {
-        errorMsg = '허용되지 않은 도메인(Origin)에서의 요청입니다.';
-      } else if (err.message) {
-        errorMsg = err.message;
-      }
-      state.loginError = errorMsg;
+      state.loginError = loginErrorText(err);
       render();
     }
   });
@@ -932,7 +925,7 @@ function renderInvitesTab(): string {
     ${state.oneTimeSecretCode ? `
       <div class="alert alert-warning">
         <h4>⚠️ ${escapeHtml(state.oneTimeSecretCode.title)}</h4>
-        <p>이 원문 코드는 보안 원칙(AT05)에 따라 <strong>지금 단 한 번만</strong> 표시됩니다. 서버와 DB에는 단방향 해시만 저장되므로 창을 닫으면 다시 조회할 수 없습니다. 즉시 복사하여 교사에게 안전하게 전달하세요.</p>
+        <p>이 코드는 <strong>지금 한 번만</strong> 보여 드립니다. 서버에는 코드를 알아볼 수 없는 형태로만 저장되어 이 안내를 닫으면 다시 볼 수 없습니다. 지금 복사해서 교사에게 안전하게 전달하세요.</p>
         <div class="code-display-box">
           <span id="secret-code-text">${escapeHtml(state.oneTimeSecretCode.code)}</span>
           <button class="btn btn-secondary btn-sm" id="btn-copy-code">코드 복사</button>
@@ -961,6 +954,11 @@ function renderInvitesTab(): string {
   `;
 }
 
+function joinStatusBadge(status: string): string {
+  const [label, cls] = joinStatusLabel(status);
+  return `<span class="badge ${cls}">${escapeHtml(label)}</span>`;
+}
+
 function renderJoinRequestsTab(): string {
   const schoolOptions = state.schools.map((s) => {
     return `<option value="${escapeHtml(s.school_id)}" ${s.school_id === state.requestSchoolFilter ? 'selected' : ''}>
@@ -969,12 +967,7 @@ function renderJoinRequestsTab(): string {
   }).join('');
 
   const rows = state.joinRequests.map((req) => {
-    let statusBadge = `<span class="badge badge-pending">대기 중</span>`;
-    if (req.status === 'approved') statusBadge = `<span class="badge badge-approved">승인됨</span>`;
-    else if (req.status === 'rejected') statusBadge = `<span class="badge badge-rejected">반려됨</span>`;
-    else if (req.status === 'revoked') statusBadge = `<span class="badge badge-revoked">승인 취소</span>`;
-    else if (req.status === 'completing') statusBadge = `<span class="badge badge-info">계정 생성 중</span>`;
-    else if (req.status === 'completed') statusBadge = `<span class="badge badge-active">가입 완료</span>`;
+    const statusBadge = joinStatusBadge(req.status);
 
     return `
       <tr>
@@ -983,7 +976,7 @@ function renderJoinRequestsTab(): string {
         <td data-label="학교">${escapeHtml(req.school_name || req.school_id)}</td>
         <td data-label="상태">${statusBadge}</td>
         <td data-label="사용 코드">제${req.invite_generation}세대</td>
-        <td data-label="신청 일시"><small>${escapeHtml(req.created_at.slice(0, 16).replace('T', ' '))}</small></td>
+        <td data-label="신청 일시"><small>${escapeHtml(shortDateTime(req.created_at))}</small></td>
         <td>
           <div class="actions">
             <button class="btn btn-secondary btn-sm btn-review-request" data-id="${escapeHtml(req.request_id)}">심사하기</button>
@@ -1212,9 +1205,9 @@ function renderGameReviewModal(game: GameSubmission): string {
             <div>상태: ${gameStatusBadge(game.status)} · 공개 범위: ${escapeHtml(gameVisibilityText(game))}</div>
             <div>크기: ${escapeHtml(formatBytes(game.package_bytes))} · 파일 ${escapeHtml(String(game.file_count ?? '-'))}개 · 시작 파일 <code>${escapeHtml(game.entry_file || '-')}</code></div>
             <div>설치판 호환: ${escapeHtml(gameCompatText(game))}</div>
-            <div>패키지 SHA-256: <code>${escapeHtml(game.package_hash || '-')}</code></div>
             ${game.rejection_reason ? `<div>거절 사유: ${escapeHtml(game.rejection_reason)}</div>` : ''}
             ${game.revoke_reason ? `<div>철회 사유: ${escapeHtml(game.revoke_reason)}</div>` : ''}
+            ${game.package_hash ? `<details class="tech-details"><summary>기술 정보</summary><div>패키지 지문(SHA-256): <code>${escapeHtml(game.package_hash)}</code></div></details>` : ''}
           </div>
           ${files ? `<h4 class="sub-heading">파일 목록${pkg?.files_truncated ? ' (일부)' : ''}</h4><ul class="file-list">${files}</ul>` : ''}
           ${pkg?.entry_preview ? `<h4 class="sub-heading">시작 파일 미리보기${pkg.entry_preview_truncated ? ' (앞부분)' : ''}</h4><pre class="code-preview">${escapeHtml(pkg.entry_preview)}</pre>` : ''}
@@ -1397,15 +1390,15 @@ function renderModalContent(): string {
               <div class="form-group">
                 <label for="edit-school-status">운영 상태 *</label>
                 <select id="edit-school-status" class="select-input">
-                  <option value="active" ${s.status === 'active' ? 'selected' : ''}>정상 운영 (active)</option>
-                  <option value="enrollment_closed" ${s.status === 'enrollment_closed' ? 'selected' : ''}>가입 일시 중단 (enrollment_closed)</option>
-                  <option value="archived" ${s.status === 'archived' ? 'selected' : ''}>보관됨 (archived)</option>
+                  <option value="active" ${s.status === 'active' ? 'selected' : ''}>정상 운영</option>
+                  <option value="enrollment_closed" ${s.status === 'enrollment_closed' ? 'selected' : ''}>가입 일시 중단</option>
+                  <option value="archived" ${s.status === 'archived' ? 'selected' : ''}>보관됨</option>
                 </select>
               </div>
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" id="modal-cancel-btn">취소</button>
-              <button type="submit" class="btn btn-primary">저장 (rev ${s.revision} 기준)</button>
+              <button type="submit" class="btn btn-primary">저장</button>
             </div>
           </form>
         </div>
@@ -1425,7 +1418,7 @@ function renderModalContent(): string {
           <form id="form-issue-invite">
             <div class="modal-body">
               <p class="note">
-                학교 전용 초대 코드를 발급합니다. 최소 192비트 이상의 암호학적 엔트로피가 포함된 난수 코드가 생성되며 발급 즉시 단 1회 표시됩니다.
+                이 학교 교사가 가입할 때 쓸 초대 코드를 만듭니다. 코드는 추측하기 어려운 무작위 글자로 만들어지며, 발급 직후 한 번만 보여 드립니다.
               </p>
               <div class="form-group">
                 <label for="invite-max-uses">최대 가입 정원 (기본 100회) *</label>
@@ -1462,7 +1455,7 @@ function renderModalContent(): string {
           <form id="form-rotate-invite">
             <div class="modal-body">
               <p class="warn-box">
-                ⚠️ 제${inv.generation}세대 초대 코드가 즉시 폐기(revoked)되며, 동일 학교에 대한 제${inv.generation + 1}세대 새 코드가 발급됩니다. 기존 코드로 이미 가입 완료된 교사 계정은 안전하게 유지됩니다.
+                ⚠️ 지금 쓰는 제${inv.generation}세대 코드는 바로 폐기되고, 이 학교의 제${inv.generation + 1}세대 새 코드가 발급됩니다. 기존 코드로 이미 가입한 교사 계정은 그대로 유지됩니다.
               </p>
               <div class="form-group">
                 <label for="rotate-max-uses">새 코드 최대 가입 정원 *</label>
@@ -1502,8 +1495,8 @@ function renderModalContent(): string {
               <div>신청자 이름: <strong>${escapeHtml(req.name)}</strong></div>
               <div>신청자 이메일: <strong>${escapeHtml(req.email)}</strong></div>
               <div>신청 대상 학교: <strong>${escapeHtml(req.school_name || req.school_id)}</strong></div>
-              <div>신청 접수 일시: ${escapeHtml(req.created_at)}</div>
-              <div>현재 상태: <strong>${escapeHtml(req.status)}</strong> (rev ${req.revision})</div>
+              <div>신청 접수 일시: ${escapeHtml(shortDateTime(req.created_at))}</div>
+              <div>현재 상태: ${joinStatusBadge(req.status)}</div>
               ${req.public_reason ? `<div>공개 사유: ${escapeHtml(req.public_reason)}</div>` : ''}
             </div>
 
@@ -2072,7 +2065,7 @@ function attachDashboardEvents() {
       const teacherId = input ? input.value.trim() : '';
       state.membershipLinkTeacherIdInput = teacherId;
       if (!teacherId) {
-        state.membershipModalError = '연결할 교사 식별자(Teacher ID)를 입력해 주세요.';
+        state.membershipModalError = '연결할 교사 식별자를 입력해 주세요.';
         render();
         return;
       }
