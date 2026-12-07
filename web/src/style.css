@@ -1289,6 +1289,8 @@ textarea.setup-url {
   container-name: list;
 }
 @container list (max-width: 600px) {
+  .scroll-table .data-table tr.row-attention { background: color-mix(in srgb, var(--adm-danger-soft) 70%, var(--adm-surface)); }
+  .scroll-table .data-table tr.row-attention td { background: transparent; }
   .scroll-table .data-table,
   .scroll-table .data-table tbody,
   .scroll-table .data-table tr,
@@ -1368,6 +1370,8 @@ textarea.setup-url {
 body.room-3d { overflow: hidden; }
 body.room-3d .dashboard-main { max-width: none; padding: 0; }
 /* 결과 알림 줄: 문장 + 오른쪽에 닫기(와 다시 불러오기) */
+/* 처리가 필요한 줄(교사 앱 반영 실패 등) */
+.data-table tr.row-attention td { background: color-mix(in srgb, var(--adm-danger-soft) 70%, transparent); }
 .notice-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .notice-bar .notice-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .alert .btn-copy-text { margin-top: 8px; }

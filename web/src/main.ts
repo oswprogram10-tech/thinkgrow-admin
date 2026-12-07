@@ -123,6 +123,8 @@ interface AppState {
   isMembershipPreviewLoading: boolean;
   isMembershipCommitLoading: boolean;
   membershipSyncTeacherId: string | null;
+  // How many times "다시 반영" failed for that teacher, so a repeated failure does not read the same.
+  membershipSyncAttempts: number;
   membershipSyncBusy: boolean;
   membershipModalError: string | null;
   membershipModalSuccess: string | null;
@@ -184,6 +186,7 @@ const state: AppState = {
   isMembershipPreviewLoading: false,
   isMembershipCommitLoading: false,
   membershipSyncTeacherId: null,
+  membershipSyncAttempts: 0,
   membershipSyncBusy: false,
   membershipModalError: null,
   membershipModalSuccess: null,
@@ -1642,27 +1645,35 @@ function renderSchoolMembersModal(): string {
     ? shortTime(preview.expires_at)
     : '';
 
+  const syncTeacher = state.membershipSyncTeacherId;
+  const memberName = (teacherId: string) => members.find((m) => m.teacher_id === teacherId)?.display_name || teacherId;
   const memberRows = members.map((m) => {
+    const notSynced = syncTeacher === m.teacher_id;
+    const who = m.display_name || m.teacher_id;
+    const syncButton = notSynced
+      ? `<button type="button" class="btn btn-primary btn-sm btn-resync-member" data-teacher-id="${escapeHtml(m.teacher_id)}" aria-label="${escapeHtml(who)} 교사 앱에 다시 반영" ${state.membershipSyncBusy ? 'disabled' : ''}>${state.membershipSyncBusy ? '반영 중...' : '다시 반영'}</button>`
+      : m.state === 'active'
+        ? `<button type="button" class="btn btn-secondary btn-sm btn-resync-member" data-teacher-id="${escapeHtml(m.teacher_id)}" aria-label="${escapeHtml(who)} 교사 앱에 다시 반영" ${state.membershipSyncBusy ? 'disabled' : ''}>다시 반영</button>`
+        : '';
     return `
-      <tr>
+      <tr${notSynced ? ' class="row-attention"' : ''}>
         <td><strong class="nowrap">${escapeHtml(m.display_name || '-')}</strong><br /><small class="mono id-text">${escapeHtml(m.teacher_id)}</small></td>
         <td data-label="이메일">${escapeHtml(m.masked_email || '-')}</td>
-        <td data-label="상태" class="nowrap">${memberStateBadge(m.state)}</td>
+        <td data-label="상태" class="nowrap">${memberStateBadge(m.state)}${notSynced ? '<br /><span class="badge badge-rejected">앱 반영 안 됨</span>' : ''}</td>
         <td data-label="소속일" class="nowrap"><small>${escapeHtml(shortDate(m.joined_at))}</small></td>
-        <td>${m.state === 'active' ? rowMenu(`${m.display_name || m.teacher_id} 소속`, [
-          { label: '교사 앱에 다시 반영', className: 'btn-resync-member', attrs: { 'data-teacher-id': m.teacher_id } },
-        ]) : ''}</td>
+        <td><div class="actions">${syncButton}</div></td>
       </tr>
     `;
   }).join('');
 
+  // A teacher-app failure names the teacher and carries its retry button; the row below is marked too.
   const modalAlertHtml = state.membershipModalError
-    ? `<div class="alert alert-danger">${escapeHtml(state.membershipModalError)}</div>`
+    ? `<div class="alert alert-danger" role="alert">
+        ${syncTeacher ? `<strong>${escapeHtml(memberName(syncTeacher))}</strong> · ` : ''}${escapeHtml(state.membershipModalError)}
+        ${syncTeacher ? `<div class="row-end"><button type="button" class="btn btn-primary btn-sm" id="btn-resync-teacher-app" ${state.membershipSyncBusy ? 'disabled' : ''}>${state.membershipSyncBusy ? '반영 중...' : '교사 앱에 다시 반영'}</button></div>` : ''}
+      </div>`
     : state.membershipModalSuccess
-    ? `<div class="alert alert-info">${escapeHtml(state.membershipModalSuccess)}</div>`
-    : '';
-  const resyncHtml = state.membershipSyncTeacherId
-    ? `<div class="row-end"><button type="button" class="btn btn-primary btn-sm" id="btn-resync-teacher-app" ${state.membershipSyncBusy ? 'disabled' : ''}>${state.membershipSyncBusy ? '반영 중...' : '교사 앱에 다시 반영'}</button></div>`
+    ? `<div class="alert alert-info" role="status">${escapeHtml(state.membershipModalSuccess)}</div>`
     : '';
 
   return `
@@ -1677,7 +1688,6 @@ function renderSchoolMembersModal(): string {
         </div>
         <div class="modal-body">
           ${modalAlertHtml}
-          ${resyncHtml}
 
           <!-- Section 1: Member Directory -->
           <div>
@@ -2078,6 +2088,7 @@ function attachDashboardEvents() {
     state.membershipModalError = null;
     state.membershipModalSuccess = null;
     state.membershipSyncTeacherId = null;
+    state.membershipSyncAttempts = 0;
     render();
   };
   // Closed by the operator (close, cancel, Esc): a message shown in the dialog goes with it,
@@ -2260,6 +2271,7 @@ function attachDashboardEvents() {
           state.membershipModalError = committed.teacher_app_error
             || '학교 명부에는 연결했지만 교사 앱에 반영하지 못했습니다.';
           state.membershipSyncTeacherId = prev.teacher_id;
+          state.membershipSyncAttempts = 0;
         } else {
           state.membershipModalSuccess = '소속을 연결했습니다. 교사가 다시 로그인하면 학교가 보입니다.';
           state.membershipSyncTeacherId = null;
@@ -2286,11 +2298,15 @@ function attachDashboardEvents() {
     render();
     try {
       await syncMembershipLink({ request_id: reqId, teacher_id: teacherId, school_id: school.school_id });
-      state.membershipModalSuccess = '교사 앱에 반영했습니다. 교사가 다시 로그인하면 학교가 보입니다.';
+      state.membershipModalSuccess = `${state.schoolMembers.find((m) => m.teacher_id === teacherId)?.display_name || teacherId} · 교사 앱에 반영했습니다. 교사가 다시 로그인하면 학교가 보입니다.`;
       state.membershipSyncTeacherId = null;
+      state.membershipSyncAttempts = 0;
     } catch (err: any) {
-      state.membershipModalError = err.message || '교사 앱에 반영하지 못했습니다.';
+      state.membershipSyncAttempts = state.membershipSyncTeacherId === teacherId ? state.membershipSyncAttempts + 1 : 1;
       state.membershipSyncTeacherId = teacherId;
+      const when = shortTime(new Date().toISOString());
+      const detail = err.message && !err.message.includes('반영하지 못') ? `${err.message} ` : '';
+      state.membershipModalError = `교사 앱에 다시 반영하지 못했습니다(${state.membershipSyncAttempts}번째 시도, ${when}). ${detail}잠시 뒤 다시 시도하고, 계속 안 되면 개발 담당자에게 알려 주세요.`;
     } finally {
       state.membershipSyncBusy = false;
       render();
