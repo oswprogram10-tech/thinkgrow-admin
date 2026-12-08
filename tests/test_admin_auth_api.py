@@ -373,6 +373,31 @@ def test_production_settings_accepts_secret_manager_value():
     }
     assert Settings(override_env=env).membership_preview_secret == "x" * 32
 
+def test_production_settings_accept_new_and_old_admin_addresses_during_the_move():
+    # 도메인 계획 D-5: 운영 ALLOWED_ORIGINS는 옮기는 동안 새 주소와 옛 주소를 함께 둔다.
+    env = {
+        "APP_ENV": "production",
+        "FIREBASE_PROJECT_ID": "schoolclassscorecheck",
+        "FIRESTORE_DATABASE_ID": "thinkgrow-school-registry",
+        "TEACHER_DIRECTORY_URL": "https://think-grow-api-hsadavgjkq-uc.a.run.app",
+        "TEACHER_DIRECTORY_SERVICE_ACCOUNT_EMAIL": "think-grow-admin-api-sa@schoolclassscorecheck.iam.gserviceaccount.com",
+        "TEACHER_APP_SERVICE_ACCOUNT_EMAIL": "think-grow-api-sa@schoolclassscorecheck.iam.gserviceaccount.com",
+        "ADMIN_SERVICE_AUDIENCE": "https://thinkgrow-admin-api-hsadavgjkq-uc.a.run.app",
+        "COOKIE_SECURE": "true",
+        "ALLOWED_ORIGINS": "https://admin.thinkgrow.kr,https://thinkgrow-admin-schoolclassscorecheck.web.app",
+        "MEMBERSHIP_PREVIEW_SECRET": "x" * 32,
+    }
+    production = Settings(override_env=env)
+    assert production.allowed_origins == ["https://admin.thinkgrow.kr",
+                                          "https://thinkgrow-admin-schoolclassscorecheck.web.app"]
+    from api.auth.security import is_origin_allowed
+    assert is_origin_allowed("https://admin.thinkgrow.kr", production.allowed_origins)
+    assert is_origin_allowed("https://thinkgrow-admin-schoolclassscorecheck.web.app", production.allowed_origins)
+    # The teacher app's public address is a different site and never calls the admin API.
+    assert not is_origin_allowed("https://thinkgrow.kr", production.allowed_origins)
+    assert not is_origin_allowed("https://admin.thinkgrow.kr.evil.example", production.allowed_origins)
+
+
 def test_production_settings_rejects_default_firestore_database():
     env = {
         "APP_ENV": "production",

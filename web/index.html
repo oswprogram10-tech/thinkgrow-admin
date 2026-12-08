@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>생각쑥쑥 관리실</title>
     <script>
+      // 도메인 계획 D-5: 옛 Firebase 기본 주소로 열면 같은 경로의 admin.thinkgrow.kr로 넘긴다.
+      (function () {
+        var legacy = ['thinkgrow-admin-schoolclassscorecheck.web.app', 'thinkgrow-admin-schoolclassscorecheck.firebaseapp.com'];
+        if (legacy.indexOf(location.hostname) !== -1) {
+          location.replace('https://admin.thinkgrow.kr' + location.pathname + location.search + location.hash);
+        }
+      })();
+    </script>
+    <script>
       (function () {
         var theme = 'light';
         try {
