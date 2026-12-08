@@ -43,3 +43,22 @@
 관리자 로그인 화면에 `이메일 인증 메일 보내기 / 재전송` 링크를 추가했다. 교사 사이트의 `https://schoolclassscorecheck.web.app/email-verification.html`에서 본인 이메일·비밀번호로 인증 메일을 보내고 인증 상태를 확인한다. 관리자 명부 등록 없이 본인 인증만 가능하며 관리자 권한이나 가입 승인 상태는 변경하지 않는다.
 
 관리자 Hosting 버전은 `2a782be2fe9c9a30`, 교사 Hosting의 제한 변경 버전은 `30917df2634cbf32`다. 이번 정적 화면 배포는 기존 Cloud Run과 학교 가입 승인 흐름의 미활성 상태를 유지했다. TypeScript 운영 빌드와 공개 파일 내용 일치를 확인했다. 계정 사용자의 인증 링크 클릭 후 운영 Auth의 `emailVerified=true`를 확인했고 초기 관리자 등록을 완료했다. 이후 관리자 직접 로그인과 후보 직접 주소의 승인 가입 종단 간 시험을 통과했으며 Hosting 경유 검증은 남아 있다.
+
+## thinkgrow.kr 도메인 전환 (D-5, 2026-12-08 준비, 미배포)
+
+전체 계획은 저장소 밖 `D:\ThinkGrow-Work\domain-plan-2026-12-08.md`. 관리자 Hosting 사이트 `thinkgrow-admin-schoolclassscorecheck`에는 `admin.thinkgrow.kr`이 연결되어 있다(D-1).
+
+코드(브랜치 `task/DOMAIN-D5`):
+- `web/index.html`: 옛 주소(`thinkgrow-admin-schoolclassscorecheck.web.app`·`.firebaseapp.com`)로 열면 같은 경로의 `https://admin.thinkgrow.kr`로 넘긴다. 앱 스크립트보다 먼저 실행된다.
+- `web/src/main.ts`: 로그인 화면의 이메일 인증 링크를 `https://thinkgrow.kr/email-verification.html`로.
+- 시험: `web/test-domain-redirect.mjs`(`npm test`에 포함), `tests/test_admin_auth_api.py`의 운영 허용 주소 시험.
+
+운영 설정(배포 때, 사용자 승인 후):
+1. **Hosting보다 먼저** API 허용 주소에 새 주소를 더한다. 옛 주소는 남긴다(넘기기 전에 열린 화면과 롤백 대비).
+   `gcloud run services update thinkgrow-admin-api --project schoolclassscorecheck --region us-central1 --update-env-vars "^@^ALLOWED_ORIGINS=https://admin.thinkgrow.kr,https://thinkgrow-admin-schoolclassscorecheck.web.app"`
+   (`^@^`는 값 안의 쉼표를 구분자로 쓰지 않게 하는 gcloud 표기. `--update-env-vars`는 다른 변수·비밀 참조를 그대로 둔다.) 바꾸기 전 지금 리비전 이름과 `ALLOWED_ORIGINS` 값만 골라 적어 둔다.
+2. `web`에서 `npm run build` → 관리자 Hosting만 배포(`firebase deploy --only hosting:admin`).
+3. 확인: `https://admin.thinkgrow.kr` 로그인·저장 한 번, 옛 주소가 새 주소로 넘어감, 이메일 인증 링크가 `thinkgrow.kr`에서 열림. 로그인 쿠키(`__session`)는 주소별이라 새 주소에서 한 번 다시 로그인한다.
+4. 되돌리기: 관리자 Hosting을 직전 버전으로 롤백. API 허용 주소는 옛 주소를 포함하므로 그대로 둬도 된다.
+- `VITE_FIREBASE_AUTH_DOMAIN`(`schoolclassscorecheck.firebaseapp.com`)은 그대로 둔다. Firebase 승인된 도메인에 `admin.thinkgrow.kr`은 D-1에서 추가했다.
+- 한두 달 뒤(D-7) `ALLOWED_ORIGINS`에서 옛 주소를 뺀다.
